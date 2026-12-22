@@ -1,0 +1,10 @@
+# Project-local research logs and preview server state
+.tracer/
+.tracer-web
+/examples/*/report.html
+
+# Local development
+__pycache__/
+*.py[cod]
+.venv/
+.DS_Store

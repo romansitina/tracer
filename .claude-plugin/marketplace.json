@@ -1,0 +1,15 @@
+{
+  "name": "tracer",
+  "description": "Tools for recording and reviewing research",
+  "owner": { "name": "romansitina" },
+  "plugins": [
+    {
+      "name": "tracer",
+      "version": "1.0.0",
+      "description": "Map a research question, its evidence and conclusions. Replay the work and review it with independent agents.",
+      "source": "./skills",
+      "skills": ["./tracer"],
+      "strict": false
+    }
+  ]
+}

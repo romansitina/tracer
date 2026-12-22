@@ -1,0 +1,943 @@
+{
+  "trace_id": "01f5b6b9778d41d981811af73890aad9",
+  "through_seq": 71,
+  "digest": "c60ef763acde468e38a8275da8068ba72cbe559b730d5caae20fea58b4e098b8",
+  "reviewer": "Independent reviewer",
+  "summary": "R1.C1 groups opposition to the government with reasons for staying after both setbacks, so date that explanation to the retrospective account of 2021 unless the February 2023 statement also links it to staying. R1 compresses two distinct types of support into persuasion, obscuring the change in his public case, so distinguish the reported requests in 2021 from his interpretation of presidential votes in 2023. This review assesses the supplied record only and leaves factual accuracy and procedural compliance aside.",
+  "agents": [
+    {
+      "agent": "A1",
+      "rating": "strong",
+      "nodes": [
+        "R1.H4.F1",
+        "R1.S3",
+        "R1.S4",
+        "R1.V1",
+        "R1.S5",
+        "R1.C1"
+      ],
+      "reason": "A1 framed the alternatives, compared the powers and incentives of different roles, and independently checked the first premiership before accepting the critic’s objection. The conclusion compresses the opposition account.",
+      "recommendation": "Retain the revision and give the government-opposition explanation its own date and source."
+    },
+    {
+      "agent": "A2",
+      "rating": "adequate",
+      "nodes": [
+        "R1.H1",
+        "R1.H1.V1",
+        "R1.H1.V2",
+        "R1.H1.F1",
+        "R1.S1"
+      ],
+      "reason": "Assigned the reform branch with no listed prior findings, A2 compared early purchasing proposals with later contract reviews and distinguished outsider status from experience. These endpoints support recurrence but leave the intervening emphasis open.",
+      "recommendation": "Keep the concrete policy comparison and describe recurrence at the sampled dates."
+    },
+    {
+      "agent": "A3",
+      "rating": "strong",
+      "nodes": [
+        "R1.H2",
+        "R1.H2.V1",
+        "R1.H2.V2",
+        "R1.H2.F1",
+        "R1.S1"
+      ],
+      "reason": "With no listed prior findings, A3 paired public statements with a parliamentary record and separated reported emails from presidential votes. This supplied the distinction central to the revised answer.",
+      "recommendation": "Preserve the two forms of support in the final wording."
+    },
+    {
+      "agent": "A4",
+      "rating": "strong",
+      "nodes": [
+        "R1.H3",
+        "R1.H3.V1",
+        "R1.H3.V2",
+        "R1.H3.F1",
+        "R1.S2"
+      ],
+      "reason": "With no listed prior findings, A4 compared uncontested ballots, endorsements and reassigned duties. The votes and role changes support the party analysis independently of the shared 2024 speech.",
+      "recommendation": "Keep open the question of how a successor would have performed."
+    },
+    {
+      "agent": "A5",
+      "rating": "strong",
+      "nodes": [
+        "R1.Q1",
+        "R1.S4",
+        "R1.Q1.V1",
+        "R1.Q1.V2",
+        "R1.Q1.RV1",
+        "R1.S5"
+      ],
+      "reason": "A5 received S1 through S4 and challenged their interpretation with early interviews and a voter recruitment alternative. A1 accepted the objection in S5 after a separate first-term comparison.",
+      "recommendation": "Retain the early interviews and identify the reused concession speech as shared evidence."
+    }
+  ],
+  "criteria": [
+    {
+      "criterion": "breadth",
+      "rating": "strong",
+      "nodes": [
+        "R1",
+        "R1.H1.F1",
+        "R1.V1",
+        "R1.H2.F1",
+        "R1.S2",
+        "R1.S3",
+        "R1.S5"
+      ],
+      "reason": "The record covers founding appeals, conditions for staying in government, both defeats and the return. It separates party leadership, a seat and executive office, covering the consequential choices in R1.",
+      "recommendation": "Keep the sequence of decisions and the distinct incentives attached to each role."
+    },
+    {
+      "criterion": "depth",
+      "rating": "strong",
+      "nodes": [
+        "R1.H2.V1",
+        "R1.H2.V2",
+        "R1.H3.V2",
+        "R1.H4.V2"
+      ],
+      "reason": "The reversal and later decision are checked against service records, the actual division of duties and a dated appointment.",
+      "recommendation": "Retain the distinction between announcements, later recollections and actions."
+    },
+    {
+      "criterion": "alternatives",
+      "rating": "strong",
+      "nodes": [
+        "R1.Q1.V2",
+        "R1.Q1.RV1",
+        "R1.H3.F1",
+        "R1.H4.F1"
+      ],
+      "reason": "Recruiting unrepresented voters gives a concrete strategic explanation for appeals to supporters. Delegating duties also tests claims of indispensability.",
+      "recommendation": "Keep service to voters and party growth as compatible explanations."
+    },
+    {
+      "criterion": "falsification",
+      "rating": "strong",
+      "nodes": [
+        "R1.S4",
+        "R1.Q1.V1",
+        "R1.V1",
+        "R1.S5"
+      ],
+      "reason": "Early appeals to public demand and a refusal to resign during the first premiership challenged the proposed change in priorities at two distinct points.",
+      "recommendation": "Preserve both comparisons when discussing continuity."
+    },
+    {
+      "criterion": "independence",
+      "rating": "strong",
+      "nodes": [
+        "R1.S2",
+        "R1.H2.V2",
+        "R1.H3.V1",
+        "R1.H4.V2",
+        "R1.H2.V1"
+      ],
+      "reason": "The synthesis identifies the shared congress speech as a single account. Parliamentary service and appointment records corroborate conduct independently of self-reports.",
+      "recommendation": "Use official records to verify roles and attribute personal explanations to the speaker."
+    },
+    {
+      "criterion": "causality",
+      "rating": "adequate",
+      "nodes": [
+        "R1.C1",
+        "R1.H2.V1",
+        "R1.H4.V1",
+        "R1.H2.V2",
+        "R1.S3"
+      ],
+      "reason": "The analysis separates an incentive from a motive well, but the explicit link between opposition to the government and staying appears in a 2025 recollection of 2021.",
+      "recommendation": "Date that account and check whether he gave the same reason for the February 2023 decision."
+    },
+    {
+      "criterion": "contradictions",
+      "rating": "strong",
+      "nodes": [
+        "R1.V1",
+        "R1.H2.V1",
+        "R1.S5",
+        "R1.H3.V1"
+      ],
+      "reason": "The analysis locates the reversal within parliamentary politics in 2021, avoiding dependence on comparing a parliamentary election with a presidential defeat. It also documents the postponed handover.",
+      "recommendation": "Retain the earlier pledges beside the actions that departed from them."
+    },
+    {
+      "criterion": "adaptation",
+      "rating": "strong",
+      "nodes": [
+        "R1.S4",
+        "R1.Q1.RV1",
+        "R1.V1",
+        "R1.S5"
+      ],
+      "reason": "The critic’s early evidence and the first-term check changed the central inference from a possible shift in priorities to a shift in the public condition for staying.",
+      "recommendation": "Carry that narrower claim into the short answer."
+    },
+    {
+      "criterion": "synthesis",
+      "rating": "adequate",
+      "nodes": [
+        "R1.C1",
+        "R1.S5",
+        "R1.S2",
+        "R1.S3",
+        "R1.H2.V1"
+      ],
+      "reason": "The conclusion integrates the electoral opportunity and limits on personal incentives, though its sole direct input focuses on the changing mandate and omits the government-opposition account.",
+      "recommendation": "Link the conclusion directly to the party and incentive syntheses and to the relevant interview."
+    },
+    {
+      "criterion": "calibration",
+      "rating": "adequate",
+      "nodes": [
+        "R1",
+        "R1.H2.F1",
+        "R1.H2.V2",
+        "R1.S5"
+      ],
+      "reason": "R1 preserves uncertainty about private priorities, but its opening language about persuasion blurs the difference between requests and votes.",
+      "recommendation": "Describe each episode in the terms documented for that decision."
+    },
+    {
+      "criterion": "timing",
+      "rating": "strong",
+      "nodes": [
+        "R1.S4",
+        "R1.Q1.RV1",
+        "R1.V1",
+        "R1.S5",
+        "R1.C1"
+      ],
+      "reason": "The preliminary synthesis explicitly invited a rival interpretation. Both the critic and the first-term check reported before the revised synthesis and conclusion.",
+      "recommendation": "Keep the interpretation provisional until both checks are available."
+    },
+    {
+      "criterion": "duplication",
+      "rating": "strong",
+      "nodes": [
+        "R1.H2.V2",
+        "R1.Q1.V2",
+        "R1.S2"
+      ],
+      "reason": "Revisiting the concession speech tested voter recruitment alongside representation, and the synthesis explicitly discounted repeated use of the congress speech.",
+      "recommendation": "Keep the different questions attached to each reuse of a source."
+    },
+    {
+      "criterion": "proportionality",
+      "rating": "strong",
+      "nodes": [
+        "R1.H2.F1",
+        "R1.Q1.V1",
+        "R1.V1",
+        "R1.S3",
+        "R1.H6.V2"
+      ],
+      "reason": "The additional checks target the central claim of change. The inquiry into personal incentives stops at the documented procedural effect and the trust pledge within the cutoff.",
+      "recommendation": "Prioritize evidence about the decisions to stay and retain the December cutoff for assessing the pledge."
+    }
+  ],
+  "annotations": [
+    {
+      "at": 26,
+      "criterion": "depth",
+      "rating": "adequate",
+      "title": "A recurring management theme",
+      "nodes": [
+        "R1.H1.F1",
+        "R1.H1.V1",
+        "R1.H1.V2"
+      ],
+      "reason": "Central purchasing and contract reviews give the comparison concrete content. The dates establish recurrence at the endpoints.",
+      "recommendation": "Keep the dates visible when describing how the management appeal changed.",
+      "kind": "observation",
+      "id": "N1",
+      "layer": 3
+    },
+    {
+      "at": 30,
+      "criterion": "alternatives",
+      "rating": "strong",
+      "title": "Preference and succession",
+      "nodes": [
+        "R1.H3.F1",
+        "R1.H3.V1",
+        "R1.H3.V2"
+      ],
+      "reason": "Uncontested elections show support while the reassignment of responsibilities leaves succession plausible.",
+      "recommendation": "Preserve the distinction between electoral reach and indispensability.",
+      "kind": "observation",
+      "id": "N2",
+      "layer": 3
+    },
+    {
+      "at": 34,
+      "criterion": "calibration",
+      "rating": "strong",
+      "title": "Two different signs of support",
+      "nodes": [
+        "R1.H2.F1",
+        "R1.H2.V1",
+        "R1.H2.V2"
+      ],
+      "reason": "The comparison separates reported requests to stay from votes cast for another office.",
+      "recommendation": "Retain both the date and the form of support.",
+      "kind": "observation",
+      "id": "N3",
+      "layer": 3
+    },
+    {
+      "at": 38,
+      "criterion": "causality",
+      "rating": "strong",
+      "title": "Different powers of office",
+      "nodes": [
+        "R1.H4.F1",
+        "R1.H4.V1",
+        "R1.H4.V2"
+      ],
+      "reason": "Pursuing both offices supports an interest in national leadership while leaving the value of executive power to him uncertain.",
+      "recommendation": "Use the bids to establish pursuit of office and leave personal priorities open.",
+      "kind": "observation",
+      "id": "N4",
+      "layer": 3
+    },
+    {
+      "at": 42,
+      "criterion": "falsification",
+      "rating": "strong",
+      "title": "Limits of parliamentary protection",
+      "nodes": [
+        "R1.H5.F1",
+        "R1.H5.V1",
+        "R1.H5.V2"
+      ],
+      "reason": "Earlier consent votes weaken the claim of reliable protection, and the 2025 pause predated the premiership.",
+      "recommendation": "Keep the distinction between a procedural pause and the outcome of a vote.",
+      "kind": "observation",
+      "id": "N5",
+      "layer": 3
+    },
+    {
+      "at": 46,
+      "criterion": "calibration",
+      "rating": "strong",
+      "title": "Costs still unresolved",
+      "nodes": [
+        "R1.H6.F1",
+        "R1.H6.V1",
+        "R1.H6.V2"
+      ],
+      "reason": "The analysis acknowledges both the audit and the proposed remedy while withholding judgment about the economic cost beyond December.",
+      "recommendation": "Keep the promised transfer separate from evidence of implementation.",
+      "kind": "observation",
+      "id": "N6",
+      "layer": 3
+    },
+    {
+      "at": 52,
+      "criterion": "independence",
+      "rating": "strong",
+      "title": "One speech, several claims",
+      "nodes": [
+        "R1.S2",
+        "R1.H2.V2",
+        "R1.H3.V1",
+        "R1.H4.V2"
+      ],
+      "reason": "The synthesis explicitly recognizes that the same 2024 speech informs several interpretations.",
+      "recommendation": "Continue to count it as one account.",
+      "kind": "observation",
+      "id": "N7",
+      "layer": 4
+    },
+    {
+      "at": 55,
+      "criterion": "timing",
+      "rating": "strong",
+      "title": "A testable provisional account",
+      "nodes": [
+        "R1.S4",
+        "R1.S1",
+        "R1.S2",
+        "R1.S3"
+      ],
+      "reason": "After comparing the three syntheses, A1 explicitly asked whether stable priorities could produce the observed pattern.",
+      "recommendation": "Test whether public demand appeared alongside reform before the defeats.",
+      "kind": "observation",
+      "id": "N8",
+      "layer": 5
+    },
+    {
+      "at": 62,
+      "criterion": "duplication",
+      "rating": "strong",
+      "title": "A different use of the concession",
+      "nodes": [
+        "R1.Q1.V2",
+        "R1.H2.V2"
+      ],
+      "reason": "A5 returned to the concession to test recruitment and paired it with the 2021 appeal to voters whose parties had won no seats.",
+      "recommendation": "Keep the new comparison and flag the shared 2023 source.",
+      "kind": "observation",
+      "id": "N9",
+      "layer": 2
+    },
+    {
+      "at": 64,
+      "criterion": "falsification",
+      "rating": "strong",
+      "title": "The critic finds an earlier parallel",
+      "nodes": [
+        "R1.Q1.RV1",
+        "R1.Q1.V1",
+        "R1.Q1.V2",
+        "R1.S4"
+      ],
+      "reason": "The early interviews place public demand alongside reform, while the later appeals also fit party growth. Both findings challenge a change in private priorities.",
+      "recommendation": "Use the objection to distinguish changes in public justification from changes in motive.",
+      "kind": "observation",
+      "id": "N10",
+      "layer": 6
+    },
+    {
+      "at": 66,
+      "criterion": "proportionality",
+      "rating": "strong",
+      "title": "A comparable decision while in office",
+      "nodes": [
+        "R1.V1",
+        "R1.Q1.V1",
+        "R1.S3",
+        "R1.H2.V1"
+      ],
+      "reason": "The first-term check adds a condition for leaving that can be compared directly with 2021. The personal-incentive comparison had already identified which roles carried which benefits.",
+      "recommendation": "Prioritize the 2020 pledge and 2021 reversal when explaining the change.",
+      "kind": "observation",
+      "id": "N11",
+      "layer": 6
+    },
+    {
+      "at": 68,
+      "criterion": "adaptation",
+      "rating": "strong",
+      "title": "A narrower claim about the mandate",
+      "nodes": [
+        "R1.S5",
+        "R1.Q1.RV1",
+        "R1.V1",
+        "R1.H2.V1"
+      ],
+      "reason": "A1 accepted the critic’s objection and located a change in the stated threshold for continuing within the parliamentary sequence itself.",
+      "recommendation": "Keep the presidential election as a subsequent example.",
+      "kind": "observation",
+      "id": "N12",
+      "layer": 7
+    },
+    {
+      "at": 70,
+      "criterion": "causality",
+      "rating": "adequate",
+      "title": "When did opposition explain staying?",
+      "nodes": [
+        "R1.C1",
+        "R1.H2.V1",
+        "R1.H2.V2",
+        "R1.H4.V1",
+        "R1.S5"
+      ],
+      "reason": "The 2025 recollection links opposition to the 2021 reversal. The presidential campaign supplies criticism of the government, but the February 2023 decision record here cites voters. Grouping the setbacks obscures the reach of this reason.",
+      "recommendation": "Check whether the February statement explicitly links staying to opposition to the government. Otherwise date the explanation to the account of 2021.",
+      "kind": "gap",
+      "id": "G1",
+      "layer": 8
+    },
+    {
+      "at": 71,
+      "criterion": "calibration",
+      "rating": "adequate",
+      "title": "Requests and votes in the short answer",
+      "nodes": [
+        "R1",
+        "R1.H2.F1",
+        "R1.H2.V2",
+        "R1.S5"
+      ],
+      "reason": "The opening reference to persuasion compresses the reported 2021 messages and Babiš’s interpretation of the 2023 votes, weakening the account of what changed.",
+      "recommendation": "Restore the distinction in one sentence and retain the uncertainty about private priorities.",
+      "kind": "observation",
+      "id": "N13",
+      "layer": 0
+    }
+  ],
+  "research_digest": "7b39a97081061c7d0b212b1f307e1c896f9396b8e199f285c658926296d971bd",
+  "methodology": [
+    {
+      "commitment": "Compare six explanations across entry, governing, the 2021 and 2023 defeats, and the 2025 return.",
+      "percent": 100,
+      "nodes": [
+        "R1.S4",
+        "R1.S1",
+        "R1.S2",
+        "R1.S3",
+        "R1.V1",
+        "R1.S5"
+      ],
+      "reason": "Three paired comparisons covered reform, duty to voters, ANO leadership, office, immunity and business interests from entry through both defeats and the return. The 2018 and 2020 checks covered governing.",
+      "recommendation": "Keep the first-term comparison alongside the election milestones."
+    },
+    {
+      "commitment": "Look for dated statements",
+      "percent": 100,
+      "nodes": [
+        "R1.H2.V1",
+        "R1.H2.V2",
+        "R1.V1"
+      ],
+      "reason": "The record dates the pledge to leave, the October 2021 reversal and the February 2023 appeal to presidential voters.",
+      "recommendation": "Keep the dates of the statements separate from the elections they describe."
+    },
+    {
+      "commitment": "observable decisions",
+      "percent": 100,
+      "nodes": [
+        "R1.H3.V1",
+        "R1.H2.V1",
+        "R1.H4.V2"
+      ],
+      "reason": "The record documents two leadership ballots, a full parliamentary term and the December 2025 appointment.",
+      "recommendation": "Keep matching declarations to votes and office records."
+    },
+    {
+      "commitment": "counterevidence.",
+      "percent": 100,
+      "nodes": [
+        "R1.H5.V1",
+        "R1.H3.V2",
+        "R1.H6.F1"
+      ],
+      "reason": "Earlier consent to prosecution challenged the immunity explanation. Delegated leadership duties and the Agrofert pledge qualified two other explanations.",
+      "recommendation": "Retain the evidence that limits each explanation."
+    },
+    {
+      "commitment": "Distinguish public justifications, political opportunities and possible personal incentives.",
+      "percent": 100,
+      "nodes": [
+        "R1.C1",
+        "R1.S1",
+        "R1.S2",
+        "R1.S3"
+      ],
+      "reason": "The conclusion separates stated reasons from the route back through ANO and leaves the weight of legal and financial incentives unresolved.",
+      "recommendation": "Keep those distinctions in the conclusion."
+    },
+    {
+      "commitment": "Combine related findings",
+      "percent": 100,
+      "nodes": [
+        "R1.S4",
+        "R1.S1",
+        "R1.S2",
+        "R1.S3"
+      ],
+      "reason": "Each synthesis paired two findings. At step 55 the three syntheses yielded a proposed explanation for review.",
+      "recommendation": "Keep the links from each synthesis to both contributing findings."
+    },
+    {
+      "commitment": "then have an independent devil’s advocate test the strongest reading",
+      "percent": 100,
+      "nodes": [
+        "R1.Q1.RV1",
+        "R1.Q1.V2",
+        "R1.Q1",
+        "R1.S4"
+      ],
+      "reason": "After the synthesis, A5 received the review at step 57 and tested the supporter account against opportunities to attract voters to ANO after both defeats.",
+      "recommendation": "Keep assigning a separate reviewer to test a specific alternative explanation."
+    },
+    {
+      "commitment": "the premise of change before reaching a conclusion.",
+      "percent": 100,
+      "nodes": [
+        "R1.Q1.RV1",
+        "R1.Q1.V1",
+        "R1.S5",
+        "R1.C1"
+      ],
+      "reason": "A5 found appeals to public demand in 2011–12. The review at step 64 challenged the claimed shift in priorities. Step 68 incorporated that objection before the conclusion at step 70.",
+      "recommendation": "Keep the explicit revision between the independent challenge and the conclusion."
+    }
+  ],
+  "methodology_reviewer": "Plan adherence",
+  "methodology_summary": "The record supports all commitments. The independent challenge at R1.Q1.RV1 led to a revised account in R1.S5 before the conclusion at R1.C1.",
+  "purpose": [
+    {
+      "nodes": [
+        "R1",
+        "R1.S5",
+        "R1.S2",
+        "R1.C1"
+      ],
+      "verdict": "fulfilled",
+      "reason": "The account traces his appeal to public demand from 2012 through the reversals after defeat. It explains how ANO offered a return to office while leaving the relative weight of private motives open.",
+      "recommendation": ""
+    },
+    {
+      "nodes": [
+        "R1.H1",
+        "R1.H1.F1"
+      ],
+      "verdict": "fulfilled",
+      "reason": "The comparison finds a continuing public commitment to curb waste and explains why the 2025 case offers less support for an overriding anti-corruption mission.",
+      "recommendation": ""
+    },
+    {
+      "nodes": [
+        "R1.H2",
+        "R1.H2.F1"
+      ],
+      "verdict": "fulfilled",
+      "reason": "His accounts link staying to supporters after both losses. The comparison distinguishes direct requests in 2021 from his interpretation of presidential votes in 2023.",
+      "recommendation": ""
+    },
+    {
+      "nodes": [
+        "R1.H3",
+        "R1.H3.V1",
+        "R1.H3.F1"
+      ],
+      "verdict": "fulfilled",
+      "reason": "The leadership votes and shared duties explain why ANO wanted him as chair. They leave open whether the party depended on him as prime minister.",
+      "recommendation": ""
+    },
+    {
+      "nodes": [
+        "R1.H4",
+        "R1.H4.F1"
+      ],
+      "verdict": "fulfilled",
+      "reason": "Successive bids for president and prime minister show continued pursuit of national office while leaving his personal reasons open.",
+      "recommendation": ""
+    },
+    {
+      "nodes": [
+        "R1.H5",
+        "R1.H5.V1",
+        "R1.H5.F1"
+      ],
+      "verdict": "fulfilled",
+      "reason": "Three earlier consents to prosecution and the 2025 pause establish the limits of immunity. The record identifies a possible incentive to retain a seat without attributing intent.",
+      "recommendation": ""
+    },
+    {
+      "nodes": [
+        "R1.H6",
+        "R1.H6.F1"
+      ],
+      "verdict": "fulfilled",
+      "reason": "The audit and proposed trust document a conflict and a constraint on returning. The analysis explains why neither establishes a decision to protect Agrofert.",
+      "recommendation": ""
+    },
+    {
+      "nodes": [
+        "R1.H1.V1"
+      ],
+      "verdict": "fulfilled",
+      "reason": "The 2011 criticism of corruption and the 2013 proposal for pooled purchases identify two problems he promised to tackle.",
+      "recommendation": ""
+    },
+    {
+      "nodes": [
+        "R1.H1.V2",
+        "R1.H1.V1"
+      ],
+      "verdict": "fulfilled",
+      "reason": "The December contract review and savings target show continued concern with waste. Campaign priorities and the electricity fee decision show the prominence of household costs.",
+      "recommendation": ""
+    },
+    {
+      "nodes": [
+        "R1.H2.V1"
+      ],
+      "verdict": "fulfilled",
+      "reason": "The October reversal and his account of supporters’ emails explain the decision to stay. The parliamentary record confirms service through the term.",
+      "recommendation": ""
+    },
+    {
+      "nodes": [
+        "R1.H2.V2"
+      ],
+      "verdict": "fulfilled",
+      "reason": "The concession left his role open. His February decision explicitly tied continued service to representing 2.4 million voters, which differs from a direct request to stay.",
+      "recommendation": ""
+    },
+    {
+      "nodes": [
+        "R1.H4.V1"
+      ],
+      "verdict": "fulfilled",
+      "reason": "The presidential announcement records his offer to help people as a crisis manager. The presidency’s limited powers make this a useful test of interest in broader national leadership.",
+      "recommendation": ""
+    },
+    {
+      "nodes": [
+        "R1.H4.V2"
+      ],
+      "verdict": "fulfilled",
+      "reason": "The sequence distinguishes ANO’s goal from his own candidacy and documents the 9 December appointment and pledge to defend citizens’ interests.",
+      "recommendation": ""
+    },
+    {
+      "nodes": [
+        "R1.H5.V1"
+      ],
+      "verdict": "fulfilled",
+      "reason": "The Chamber consented in 2017, 2018 and 2022, demonstrating why keeping a seat could offer only uncertain protection.",
+      "recommendation": ""
+    },
+    {
+      "nodes": [
+        "R1.H5.V2"
+      ],
+      "verdict": "fulfilled",
+      "reason": "The court sought renewed consent after the October election. The pause preceded the December appointment, isolating the effect of the parliamentary seat.",
+      "recommendation": ""
+    },
+    {
+      "nodes": [
+        "R1.H6.V1"
+      ],
+      "verdict": "fulfilled",
+      "reason": "The account identifies the EU audit finding on influence over funds and records Babiš’s denial. It leaves his reason for staying open.",
+      "recommendation": ""
+    },
+    {
+      "nodes": [
+        "R1.H6.V2"
+      ],
+      "verdict": "fulfilled",
+      "reason": "The public plan required for appointment and the January 2026 deadline establish the promised constraint. Its execution and cost remained unresolved in December.",
+      "recommendation": ""
+    },
+    {
+      "nodes": [
+        "R1.H3.V1"
+      ],
+      "verdict": "fulfilled",
+      "reason": "The two unopposed votes, 76 of 95 in 2022 and 88 of 98 in 2024, quantify delegate support after each defeat.",
+      "recommendation": ""
+    },
+    {
+      "nodes": [
+        "R1.H3.V2"
+      ],
+      "verdict": "fulfilled",
+      "reason": "Havlíček and Schillerová backed his chairmanship while leading the shadow cabinet and parliamentary group. That division shows a preference for continuity alongside other leadership options.",
+      "recommendation": ""
+    },
+    {
+      "nodes": [
+        "R1.H1.F1",
+        "R1.H1.V1",
+        "R1.H1.V2"
+      ],
+      "verdict": "fulfilled",
+      "reason": "The comparison isolates a lasting commitment to cutting waste alongside a shift from outsider credentials to experience in office.",
+      "recommendation": ""
+    },
+    {
+      "nodes": [
+        "R1.H3.F1",
+        "R1.H3.V1",
+        "R1.H3.V2"
+      ],
+      "verdict": "fulfilled",
+      "reason": "The distribution of opposition duties shows others could lead parts of ANO. Uncontested ballots leave the prospects of replacing him as chair open.",
+      "recommendation": ""
+    },
+    {
+      "nodes": [
+        "R1.H2.F1",
+        "R1.H2.V1",
+        "R1.H2.V2"
+      ],
+      "verdict": "fulfilled",
+      "reason": "The account separates 2021 emails asking him to stay from his reading of 2023 votes as a mandate and an opportunity for ANO.",
+      "recommendation": ""
+    },
+    {
+      "nodes": [
+        "R1.H4.F1",
+        "R1.H4.V1",
+        "R1.H4.V2"
+      ],
+      "verdict": "fulfilled",
+      "reason": "The two campaigns show he pursued national influence even through an office that would leave others running the cabinet.",
+      "recommendation": ""
+    },
+    {
+      "nodes": [
+        "R1.H5.F1",
+        "R1.H5.V1",
+        "R1.H5.V2"
+      ],
+      "verdict": "fulfilled",
+      "reason": "The comparison distinguishes the automatic need for fresh consent on re-election from the uncertain outcome of a vote. It leaves the reason for running open.",
+      "recommendation": ""
+    },
+    {
+      "nodes": [
+        "R1.H6.F1",
+        "R1.H6.V1",
+        "R1.H6.V2"
+      ],
+      "verdict": "fulfilled",
+      "reason": "The finding weighs his financial stake against the pledge to relinquish control. The unresolved cost prevents a clear prediction from business interests alone.",
+      "recommendation": ""
+    },
+    {
+      "nodes": [
+        "R1.S1",
+        "R1.H1.F1",
+        "R1.H2.F1"
+      ],
+      "verdict": "fulfilled",
+      "reason": "The comparison traces the continued management pledge and the prominence of requests, votes and prior experience in later explanations.",
+      "recommendation": ""
+    },
+    {
+      "nodes": [
+        "R1.S2",
+        "R1.H3.F1",
+        "R1.H4.F1"
+      ],
+      "verdict": "fulfilled",
+      "reason": "The 2024 speech connects retaining the chair with seeking a return to government. Sharing duties explains how that route remained viable without establishing indispensability.",
+      "recommendation": ""
+    },
+    {
+      "nodes": [
+        "R1.S3",
+        "R1.H5.F1",
+        "R1.H6.F1"
+      ],
+      "verdict": "fulfilled",
+      "reason": "The synthesis separates the procedural benefit of a seat from the business commitments of a premier. It also identifies the limits of both explanations for staying in opposition.",
+      "recommendation": ""
+    },
+    {
+      "nodes": [
+        "R1.S4",
+        "R1.Q1.RV1"
+      ],
+      "verdict": "fulfilled",
+      "reason": "The proposed shift from reform to defending supporters gave the critic a specific claim to test. The review challenged it with earlier appeals to public demand.",
+      "recommendation": ""
+    },
+    {
+      "nodes": [
+        "R1.Q1",
+        "R1.Q1.V1",
+        "R1.Q1.V2",
+        "R1.S5"
+      ],
+      "verdict": "fulfilled",
+      "reason": "Early appeals and opportunities to expand ANO’s vote offered a competing explanation. The later synthesis accepted the objection and narrowed its claim.",
+      "recommendation": ""
+    },
+    {
+      "nodes": [
+        "R1.Q1.V1",
+        "R1.Q1.RV1"
+      ],
+      "verdict": "fulfilled",
+      "reason": "The 2011 interview and his 2012 account of 8,000 emails show an early appeal to demand. The critic used this evidence to challenge a shift after defeat.",
+      "recommendation": ""
+    },
+    {
+      "nodes": [
+        "R1.Q1.V2",
+        "R1.Q1.RV1"
+      ],
+      "verdict": "fulfilled",
+      "reason": "His appeals to voters without parliamentary representation in 2021 and to presidential supporters in 2023 identify concrete opportunities to grow ANO’s support.",
+      "recommendation": ""
+    },
+    {
+      "nodes": [
+        "R1.V1",
+        "R1.S5"
+      ],
+      "verdict": "fulfilled",
+      "reason": "The 2018 refusal to resign and the 2020 condition for leaving establish an earlier electoral standard. The revised explanation uses it to interpret the 2021 reversal.",
+      "recommendation": ""
+    },
+    {
+      "nodes": [
+        "R1.Q1.RV1",
+        "R1.Q1.V1",
+        "R1.Q1.V2",
+        "R1.S5"
+      ],
+      "verdict": "fulfilled",
+      "reason": "The review identifies which claims survive the early evidence and electoral alternative. The revision drops the proposed ranking of reform and loyalty.",
+      "recommendation": ""
+    },
+    {
+      "nodes": [
+        "R1.S5",
+        "R1.Q1.RV1",
+        "R1.V1"
+      ],
+      "verdict": "partial",
+      "reason": "The synthesis identifies the change in what counted as a mandate between 2020 and 2023. It leaves out what evidence could distinguish loyalty to supporters from electoral strategy.",
+      "recommendation": "Specify a decision where serving current supporters and expanding ANO’s vote would have called for different actions."
+    },
+    {
+      "nodes": [
+        "R1.C1",
+        "R1.S5",
+        "R1.S2"
+      ],
+      "verdict": "partial",
+      "reason": "The conclusion explains the return in 2025 and acknowledges that serving voters could also build electoral support. It leaves the earlier decisions undated, so readers must look elsewhere to place the reversal.",
+      "recommendation": "Add a sentence dating the 2020 pledge to leave, the 2021 reversal and the 2023 appeal to presidential voters."
+    }
+  ],
+  "purpose_reviewer": "Purpose reviewer",
+  "purpose_summary": "R1.S5 identifies a change in what Babiš publicly counted as a mandate. It leaves readers without a way to distinguish loyalty to supporters from a strategy to win votes for ANO.",
+  "schema_version": 3,
+  "rubric_version": 3,
+  "id": "5163b2ff199c",
+  "created_at": "2026-12-22T21:41:29.637530+00:00",
+  "scores": {
+    "quality": 90,
+    "methodology": 100,
+    "efficiency": 100
+  },
+  "coverage": {
+    "quality": {
+      "assessed": 10,
+      "total": 10
+    },
+    "methodology": {
+      "assessed": 8,
+      "total": 8
+    },
+    "efficiency": {
+      "assessed": 3,
+      "total": 3
+    },
+    "purpose": {
+      "assessed": 36,
+      "total": 36
+    }
+  },
+  "purpose_counts": {
+    "fulfilled": 34,
+    "partial": 2,
+    "unfulfilled": 0,
+    "unknown": 0
+  }
+}

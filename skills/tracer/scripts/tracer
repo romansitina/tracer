@@ -1,0 +1,331 @@
+#!/usr/bin/env python3
+"""Command-line entrypoint for the Tracer skill."""
+import argparse
+import fcntl
+import json
+import os
+import re
+import sys
+import tempfile
+import uuid
+from datetime import datetime
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+from graph import CODES, INTENT, OUTCOMES, RELATIONS, STATUSES, initial_node, locked_graph, nonempty, require
+
+
+DEFAULT_TITLE = "Research"
+
+
+def intent_flags(parser):
+    parser.add_argument("--task", help="what the agent should do or find out")
+    parser.add_argument("--purpose", help="why this step matters")
+
+
+def intent_from(args):
+    intent = {k: getattr(args, k).strip() for k in INTENT if getattr(args, k) is not None}
+    require(not intent or all(intent.get(k) for k in INTENT), "Provide nonempty values for both --task and --purpose")
+    return intent
+
+
+def options():
+    p = argparse.ArgumentParser(description="Record research as it happens and explore the resulting map.",
+                                allow_abbrev=False)
+    p.add_argument("--trace", help="trace directory (TRACER_DIR)")
+    p.add_argument("--agent", default=os.getenv("TRACER_AGENT", "A1"), help="agent ID (TRACER_AGENT, default A1)")
+    commands = p.add_subparsers(dest="command", required=True, metavar="COMMAND")
+    start = commands.add_parser("start", help="start or resume a trace in this directory")
+    start.add_argument("title", nargs="?", default=DEFAULT_TITLE, help="optional research question")
+    intent_flags(start)
+    start.add_argument("--methodology", help="initial research plan, recorded once")
+    start.add_argument("--methodology-purpose", help="why the plan fits this task")
+    stop = commands.add_parser("stop", help="close the trace and save the map")
+    stop.add_argument("--detail", help="summary for the root node")
+    stop.add_argument("--result", help="brief answer to the research question")
+    show = commands.add_parser("show", help="preview the map or inspect trace data",
+                               description="By default, serve a read-only map on the private network and print its URL.")
+    show.add_argument("id", nargs="?", help="print one node as JSON")
+    show.add_argument("--at", type=int, metavar="N", help="show the state after N events")
+    mode = show.add_mutually_exclusive_group()
+    mode.add_argument("--json", action="store_true", help="print the graph as JSON")
+    mode.add_argument("--offline", action="store_true", help="save report.html without starting a server")
+    mode.add_argument("--live", action="store_true", help="preview the map locally until the trace closes")
+    init = commands.add_parser("init", help="create a trace without changing the current selection")
+    init.add_argument("title", help="research question or title")
+    intent_flags(init)
+    init.add_argument("--dir", help="new or empty directory (default .tracer/<date>-<id>)")
+    for new in (True, False):
+        cmd = commands.add_parser("add" if new else "update",
+                                  help="add a research step" if new else "update a step by ID")
+        if new:
+            intent_flags(cmd)
+            cmd.add_argument("type", choices=[k for k in CODES if k not in ("research", "methodology")])
+            cmd.add_argument("--parent", required=True,
+                             help="parent node ID for this branch. Use --rel for direct inputs")
+        else:
+            cmd.add_argument("id", help="node ID to update")
+        cmd.add_argument("--title", required=new, help="node title")
+        cmd.add_argument("--short-title", help="short label to show when zoomed out")
+        cmd.add_argument("--detail", help="additional context for the step")
+        cmd.add_argument("--result", help="describe the result (sets status to completed by default)")
+        cmd.add_argument("--status", choices=STATUSES, help="progress of the step")
+        cmd.add_argument("--outcome", choices=OUTCOMES, help="verdict on the claim being tested")
+        cmd.add_argument("--evidence", nargs=2, action="append", metavar=("SOURCE", "NOTE"),
+                         help="record a source and finding (repeatable)")
+        cmd.add_argument("--rel", nargs=2, action="append", metavar=("TYPE", "TARGET"),
+                         help="link to an existing ID, e.g. --rel derives_from R1.Q1.V1 (repeatable)")
+    link = commands.add_parser("link", help="link two existing nodes")
+    link.add_argument("id", metavar="SOURCE", help="source node ID")
+    link.add_argument("type", choices=RELATIONS)
+    link.add_argument("target", help="target node ID")
+    handoff = commands.add_parser("delegate", help="assign a branch to another agent")
+    handoff.add_argument("--scope", required=True, help="root node ID of the assigned branch")
+    handoff.add_argument("--context", action="append", default=[], metavar="ID",
+                         help="node to include as context (repeatable)")
+    commands.add_parser("validate", help="replay and validate the event log")
+    review = commands.add_parser("review", help="review a closed trace",
+                                 description="Print trace identifiers and the rating scale. "
+                                             "Use $tracer review in Codex for an independent review.")
+    operation = review.add_mutually_exclusive_group()
+    operation.add_argument("--prepare", action="store_true",
+                           help="prepare separate inputs for research, methodology and purpose reviews")
+    operation.add_argument("--save", metavar="JSON", help="save a blind research review (use - for stdin)")
+    review.add_argument("--methodology", metavar="JSON",
+                        help="include the methodology review with --save (use - for stdin)")
+    review.add_argument("--purpose", metavar="JSON",
+                        help="include the purpose review with --save (use - for stdin)")
+    operation.add_argument("--list", action="store_true", dest="list_reviews", help="list saved review versions")
+    commands.add_parser("render", help="save an offline HTML map")
+    watch = commands.add_parser("watch", help="serve a local preview until interrupted")
+    watch.add_argument("--port", type=int, default=0, help="port to listen on (default 0 selects a free port)")
+    finish = commands.add_parser("finish", help="close an open trace and save the map")
+    finish.add_argument("--detail", help="summary for the root node")
+    finish.add_argument("--result", help="brief answer to the research question")
+    return p.parse_args()
+
+
+def record_opening(graph, file, title, intent, text, reason):
+    root = graph.get("R1")
+    if intent and "task" in root:
+        require(all(root[k] == intent[k] for k in INTENT), "The original task and purpose cannot be changed")
+        intent = {}
+    if "R1.M1" in graph.nodes:
+        plan = graph.get("R1.M1")
+        require(not intent and (text is None or plan["detail"] == text)
+                and (reason is None or plan.get("purpose") == reason),
+                "The initial plan has already been recorded and cannot be changed")
+        return
+    if text is None and not intent:
+        return
+    require(not (text and (intent or "task" in root)) or reason,
+            "Include --methodology-purpose with the initial plan")
+    require(len(graph.nodes) == 1 and len(graph.agents) == 1,
+            "Research has started. You can no longer add a task or plan.")
+    if intent or (root["title"] == DEFAULT_TITLE and title != root["title"]):
+        root = dict(root, title=title if root["title"] == DEFAULT_TITLE else root["title"], **intent)
+        graph.append(file, "A1", "update", node=root)
+    if text is None:
+        return
+    node = initial_node("R1.M1", "R1", "methodology", "A1")
+    node.update(title="Research plan", short_title="Methodology", detail=text,
+                status="completed", relations=[dict(type="plans", target="R1")])
+    if "task" in root or reason:
+        node["task"] = text
+    if reason:
+        node["purpose"] = reason
+    graph.append(file, "A1", "create", node=node)
+
+
+def initialize(title, intent, path=None, methodology=None, reason=None):
+    require(nonempty(title), "Provide a research title")
+    name = datetime.now().strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:8]
+    directory = (Path(path) if path else Path(".tracer") / name).expanduser().resolve()
+    with locked_graph(directory, create=True) as (graph, file):
+        root = initial_node("R1", None, "research", "A1")
+        root.update(title=title, **intent)
+        graph.append(file, "A1", "create", node=root)
+        if methodology is not None:
+            record_opening(graph, file, title, intent, methodology, reason)
+    return directory
+
+
+def current():
+    # Resolve only the marker in this workspace. Never select a parent's trace.
+    directory = Path.cwd() / ".tracer"
+    marker = directory / "current"
+    require(not directory.is_symlink() and not marker.is_symlink(), "Invalid symlink in .tracer")
+    require(marker.is_file(), "No trace in this directory. Run tracer start.")
+    name = marker.read_text("utf-8").strip()
+    require(re.fullmatch(r"[0-9]{8}-[0-9]{6}-[0-9a-f]{8}", name) and not (directory / name).is_symlink(),
+            "Invalid path in .tracer/current")
+    return directory / name
+
+
+def start(title, intent, methodology, reason):
+    require(nonempty(title), "Provide a research title")
+    if methodology is not None:
+        require(nonempty(methodology), "The methodology cannot be empty")
+        methodology = methodology.strip()
+    if reason is not None:
+        require(methodology and nonempty(reason), "Provide both --methodology and a nonempty --methodology-purpose")
+        reason = reason.strip()
+    directory = Path.cwd() / ".tracer"
+    require(not directory.is_symlink(), "Invalid symlink in .tracer")
+    directory.mkdir(mode=0o700, exist_ok=True)
+    # Serialize concurrent starts, then switch the marker in one atomic rename.
+    marker = directory / "current"
+    with (directory / ".lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if marker.exists():
+            path = current()
+            with locked_graph(path, write=bool(intent or methodology)) as (graph, file):
+                if not graph.finished:
+                    if intent or methodology:
+                        record_opening(graph, file, title, intent, methodology, reason)
+                    return path
+        require(not (intent and methodology) or reason,
+                "Include --methodology-purpose with the initial plan")
+        path = initialize(title, intent, methodology=methodology, reason=reason)
+        with tempfile.NamedTemporaryFile(dir=directory, delete=False) as temp:
+            try:
+                temp.write((path.name + "\n").encode())
+                temp.close()
+                os.replace(temp.name, marker)
+            finally:
+                Path(temp.name).unlink(missing_ok=True)
+        return path
+
+
+def change_node(args, graph, file):
+    if args.command == "add":
+        key = graph.next_id(args.parent, args.type)
+        node = initial_node(key, args.parent, args.type, args.agent)
+        node.update(intent_from(args))
+        action = "create"
+    else:
+        node = graph.get(args.id).copy()
+        action = args.command
+    if action == "link":
+        node["relations"] = node["relations"] + [dict(type=args.type, target=args.target)]
+    else:
+        if args.result is not None and args.status is None:
+            node["status"] = "completed"
+        for field in ("title", "short_title", "detail", "status", "outcome", "result"):
+            value = getattr(args, field)
+            if value is not None:
+                node[field] = value
+        node["evidence"] = node["evidence"] + [
+            dict(source=source, note=note) for source, note in (args.evidence or [])]
+        node["relations"] = node["relations"] + [
+            dict(type=kind, target=target) for kind, target in (args.rel or [])]
+        require(node != graph.nodes.get(node["id"]), "No changes to the node")
+    graph.append(file, args.agent, action, node=node)
+    print(node["id"])
+
+
+def output(data):
+    print(json.dumps(data, ensure_ascii=False, indent=2))
+
+
+def read_draft(source):
+    data = json.load(sys.stdin) if source == "-" else json.loads(Path(source).read_text("utf-8"))
+    require(isinstance(data, dict), "Expected a JSON object")
+    return data
+
+
+def main():
+    args = options()
+    command = args.command
+    if args.trace is None:
+        args.trace = os.getenv("TRACER_DIR")
+    trace_id = os.getenv("TRACER_ID")
+    if command in ("init", "start", "stop", "finish"):
+        require(args.agent == "A1", "Only the lead agent can start or close a trace")
+    if command == "init":
+        return print(initialize(args.title, intent_from(args), path=args.dir))
+    if command == "start":
+        require(not args.trace and not trace_id,
+                "Omit --trace and unset TRACER_DIR and TRACER_ID before running start")
+        return print(start(args.title, intent_from(args), args.methodology, args.methodology_purpose))
+    directory = Path(args.trace).expanduser().resolve() if args.trace else current()
+    if command == "show":
+        data = args.id is not None or args.at is not None or args.json
+        require(not ((args.live or args.offline) and data),
+                "The map shows the entire current trace. Omit the node ID, --at and --json.")
+        if args.offline:
+            command = "render"
+        elif args.live:
+            command = "live"
+        elif not data:
+            command = "share"
+    write = command in ("add", "update", "link", "delegate", "finish", "stop")
+    with locked_graph(directory, write=write, at=getattr(args, "at", None),
+                      trace_id=trace_id, exclusive=command == "review" and args.save is not None) as (graph, file):
+        if command in ("add", "update", "link"):
+            change_node(args, graph, file)
+        elif command == "delegate":
+            if "R1.M1" in graph.nodes and "R1.M1" not in args.context:
+                args.context.append("R1.M1")
+            data = dict(id=f"A{len(graph.agents)+1}", parent=args.agent,
+                        scope=args.scope, context=args.context)
+            graph.append(file, args.agent, "delegate", delegation=data)
+            output(dict(trace_id=graph.trace_id, trace_dir=str(directory), agent_id=data["id"],
+                        parent_agent=args.agent, scope=args.scope, context=args.context))
+        elif command == "show":
+            if args.id:
+                output(graph.show(args.id))
+            else:
+                output(dict(trace_id=graph.trace_id, finished=graph.finished,
+                            agents=graph.agents, nodes=graph.nodes))
+        elif command == "validate":
+            print(f"OK {graph.trace_id}")
+        elif command == "review":
+            import reviews
+            require(args.agent == "A1", "Only the lead agent can request a review")
+            require(graph.finished, "The trace is still open. Close it before requesting a review.")
+            require(args.methodology is None or args.save is not None, "Use --methodology with --save")
+            require(args.purpose is None or args.save is not None, "Use --purpose with --save")
+            if args.prepare:
+                output(reviews.prepare(directory, graph.events, file))
+            elif args.list_reviews:
+                output(reviews.list_versions(directory, graph.events))
+            elif args.save is not None:
+                inputs = [p for p in (args.save, args.methodology, args.purpose) if p is not None]
+                require(len(inputs) == len(set(inputs)), "Use a separate input for each review")
+                research = read_draft(args.save)
+                method = read_draft(args.methodology) if args.methodology is not None else None
+                purpose = read_draft(args.purpose) if args.purpose is not None else None
+                print(reviews.save(directory, graph.events, research, method, purpose))
+            else:
+                output(dict(**reviews.manifest(graph.events),
+                            events_path=str(directory / "events.jsonl"),
+                            instructions="Run $tracer review in Codex. For a manual handoff, "
+                                         "run tracer review --prepare."))
+        elif command in ("render", "finish", "stop") or (command == "live" and graph.finished):
+            from report import render
+            if command == "finish" or (command == "stop" and not graph.finished):
+                root = dict(graph.get("R1"), status="completed")
+                if args.result is not None:
+                    root["result"] = args.result
+                if args.detail is not None:
+                    root["detail"] = args.detail
+                graph.append(file, args.agent, "finish", node=root)
+            return print(render(directory, graph.events))
+    if command == "share":
+        from tailnet import share
+        from reviews import versions
+        saved = versions(directory, graph.events)
+        print(share(directory, graph.trace_id, saved[0]["id"] if saved else None))
+    elif command in ("watch", "live"):
+        from report import watch
+        watch(directory, graph.trace_id, getattr(args, "port", 0), until_finished=command == "live")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, OverflowError) as err:
+        sys.exit(f"tracer: {err}")
+    except KeyboardInterrupt:
+        pass

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Tracer"
+  short_description: "Map research evidence and review the results"
+  default_prompt: "$tracer start"
+policy:
+  allow_implicit_invocation: false

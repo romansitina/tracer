@@ -1,0 +1,2092 @@
+<!doctype html>
+<!--
+MIT License
+
+Copyright (c) 2026 Roman Sitina
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tracer</title>
+<style>
+:root {
+  color-scheme:light; --ink:#192e31; --muted:#607477; --line:#dae3e1; --teal:#007566;
+  --mist:#e7f5f0; --graph:#f5f8f7; --mono:ui-monospace,"SFMono-Regular",Consolas,monospace;
+  font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; color:var(--ink);
+}
+* { box-sizing:border-box }
+body { margin:0; height:100vh; height:100dvh; display:grid; grid-template-rows:auto minmax(0,1fr) auto;
+  grid-template-columns:minmax(0,1fr); padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) }
+header,main,footer,nav,#panel { min-width:0 }
+button { touch-action:manipulation }
+#find,#cancel,#back { display:none }
+h1,h2,h3,p { margin:0 }
+button,input,select { color:inherit; font:inherit; min-width:0 }
+button { padding:0; border:0; background:none; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; border-radius:7px }
+button:hover:not(:disabled) { background:#ebf2f1; color:#00594f }
+button:disabled { opacity:.38; cursor:default }
+:focus-visible { outline:3px solid #289a95; outline-offset:2px }
+a { color:var(--teal) }
+svg.icon { width:17px; height:17px; flex:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; fill:none }
+[hidden] { display:none !important }
+.ellipsis { overflow:hidden; min-width:0; text-overflow:ellipsis; white-space:nowrap }
+.mono { font-family:var(--mono); letter-spacing:-.3px; font-size:12px }
+header,footer,.row,.group,.badge,.legend,.event { display:flex; align-items:center }
+header { gap:12px; padding:15px 22px; border-bottom:1px solid var(--line) }
+.brand { display:flex; gap:9px; align-items:center; font-size:20px; letter-spacing:-.8px; font-weight:710 }
+.brand svg { height:33px; width:33px; color:white; background:var(--teal); padding:6px; border-radius:10px }
+h1 { margin-left:6px; border-left:1px solid var(--line); padding-left:19px; font-size:16px; font-weight:570; letter-spacing:-.3px }
+#mode { flex:none; background:#f0f3f2; font-size:12px; padding:5px 10px; border-radius:20px; gap:7px; color:#4f6264 }
+#mode::before { content:""; width:7px; height:7px; background:currentColor; border-radius:50% }
+#mode.online { background:var(--mist); color:var(--teal) }
+#mode.error { background:#fff1df; color:#994109 }
+main { min-height:0; display:grid; grid-template-columns:minmax(0,1fr) clamp(315px,26vw,420px) }
+#map { min-height:0; min-width:0; background:radial-gradient(#d5dfdd .85px,transparent 1px) 0 0/19px 19px var(--graph); display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr) auto }
+nav { display:flex; justify-content:space-between; gap:12px; padding:16px 18px 0 }
+.group,#results { background:white; padding:3px; border:1px solid var(--line); box-shadow:0 2px 6px #17372b09; border-radius:10px }
+.group>button,.playback button { width:32px; height:31px; flex:none }
+#percent { font-size:12px; width:52px; font-variant-numeric:tabular-nums }
+#fit { border-left:1px solid var(--line); margin-left:4px; padding-left:5px; width:38px; border-radius:0 6px 6px 0 }
+#search { color:var(--muted); min-width:0; position:relative; gap:8px; padding-left:10px }
+#search input { width:170px; max-width:100%; font-size:13px; border:none; color:var(--ink); background:transparent; padding:5px 0 }
+#search:focus-within { border-color:var(--teal) }
+#search input:focus { outline:none }
+#results { z-index:4; position:absolute; top:44px; left:0; width:min(340px,85vw); max-height:40vh; overflow:auto }
+#results:not(:has(button)) { padding:12px }
+#viewport { overflow:auto; position:relative; cursor:grab; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#adbeba transparent; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; overflow-anchor:none }
+#viewport:active { cursor:grabbing }
+#space { position:relative; overflow:hidden }
+#tree { position:absolute; transform-origin:0 0 }
+#edges { position:absolute; overflow:visible; pointer-events:none; left:0; top:0 }
+.node { position:absolute; width:var(--w); height:var(--h) }
+.card {
+  width:100%; height:100%; flex-direction:column; align-items:stretch; justify-content:space-between;
+  padding:8px 13px; text-align:left; background:#fff; border:1px solid #cfdad8; border-radius:12px;
+  box-shadow:0 2px 4px #0f393009; gap:0;
+}
+.card:hover:not(:disabled) { background:#fcfefe; border-color:#64a299; color:var(--ink) }
+.card[aria-pressed=true] { border-color:var(--teal); box-shadow:0 0 0 2px var(--teal),0 0 0 6px #0f8b761a,0 6px 15px #19403512 }
+.card.related { border-color:var(--teal) }
+.card strong,.jump strong { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; line-height:1.22; font-size:15px; font-weight:590; letter-spacing:-.2px }
+body:not(.mini) .card strong.long { font-size:14px; line-height:1.15; -webkit-line-clamp:3 }
+.card .row { gap:5px; font-size:12px; color:var(--kind); font-weight:590 }
+.card .meta { color:var(--muted); font-weight:400 }
+.card .icon { width:15px; height:15px; stroke-width:2 }
+.card .row:first-child>:last-child,.card time { margin-left:auto }
+.card time { font-variant-numeric:tabular-nums; white-space:nowrap; padding-right:4px }
+.card .meta>:last-child { flex:none }
+.branch .card .row:first-child { padding-right:26px }
+.card.research,.card.research:hover:not(:disabled) { background:#183b3b; color:white; border-color:#183b3b }
+.card.research .row { color:#b5eddb }
+.card.research .meta { color:#c3d6d4 }
+.card.research .state { color:white }
+.state { color:#627578; display:inline-flex; align-items:center; gap:4px; font-weight:500; line-height:1.4 }
+.completed,.confirmed { color:#00745b }
+.active { color:#195ec7 }
+.blocked,.refuted { color:#b0373e }
+.partially_confirmed,.inconclusive { color:#995407 }
+.abandoned { color:#69767c }
+.fold { position:absolute; top:6px; right:8px; background:white; border:1px solid #cddbd9; border-radius:15px; color:#466563; min-width:22px; height:22px; font-size:13px; font-weight:600 }
+.legend strong { color:var(--ink); margin-right:12px; font-weight:550 }
+.legend { padding:6px 22px 14px; gap:9px; color:#52696d; font-size:12px; flex-wrap:wrap }
+.legend i { width:25px; border-top:2px solid #348075 }
+.legend i+span { margin-right:6px }
+.legend i.branch { border-color:#92a6a4 }
+.legend i.extra { border-top:dashed 2px var(--teal) }
+#panel { display:grid; min-height:0; grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr) }
+aside { min-height:0; overflow:auto; border-left:1px solid var(--line); padding:22px; overflow-wrap:anywhere; overscroll-behavior:contain }
+aside .row { gap:8px; flex-wrap:wrap; color:var(--muted); font-size:12px }
+aside .row:first-child { justify-content:space-between; margin-bottom:13px }
+.badge { padding:4px 8px; border-radius:6px; font-size:12px; font-weight:590; gap:5px; background:var(--tint); color:var(--kind) }
+.badge .icon { width:15px; height:15px }
+aside .identity { color:var(--muted); font-size:13px }
+h2 { font-size:22px; letter-spacing:-.55px; line-height:1.25; font-weight:660; margin:7px 0 10px; text-wrap:pretty }
+#inspector p { white-space:pre-wrap; margin:10px 0; color:#384c50; line-height:1.55 }
+#inspector section { border-top:1px solid var(--line); margin-top:19px; padding-top:16px }
+h3 { font-size:13px; font-weight:630; margin-bottom:8px }
+#inspector .nodeText { margin-top:16px }
+#inspector .nodeText h3 { margin-bottom:3px }
+#inspector .nodeText p { margin:0 }
+#inspector .nodeResult { background:var(--mist); padding:11px 13px; border-radius:9px }
+#inspector .verdict { display:flex; gap:7px; align-items:center; font-weight:600 }
+#inspector .verdict+p { margin-top:4px }
+#inspector .sourcesList { border-top:1px solid var(--line); margin-top:16px }
+#inspector .sourcesList summary { cursor:pointer; padding:10px 0; color:var(--teal); font-weight:580 }
+.phone #inspector .sourcesList summary { min-height:44px }
+.jump { gap:4px; flex-direction:column; width:100%; align-items:stretch; text-align:left; padding:8px; line-height:1.3; border:1px solid transparent }
+.jump .row { margin-bottom:0 !important; color:var(--teal); gap:5px; justify-content:flex-start !important }
+.jump .mono { margin-left:auto; color:var(--muted) }
+.jump strong { font-size:13px; font-weight:500 }
+#inspector .jump { margin-bottom:6px; border-color:var(--line) }
+#inspector .evidence { font-size:13px; border-left:2px solid #a6cfc6; padding-left:11px; margin:13px 0 }
+#inspector .evidence p { margin:4px 0 }
+.history { text-align:left; display:flex; width:100%; justify-content:space-between; padding:6px; font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums }
+.history:hover { color:var(--ink) }
+footer { gap:22px; padding:15px 22px 17px; border-top:1px solid var(--line) }
+.playback { gap:2px }
+#play { background:var(--teal); color:white; border-radius:100%; width:40px; height:40px; margin:0 3px }
+#play:hover { background:#00584f }
+#play .icon { fill:currentColor }
+.timeline { min-width:0; flex:1 }
+.event { gap:9px; font-size:13px; margin-bottom:5px; line-height:1.5 }
+#stamp { color:var(--muted); flex:none; font-size:12px; font-variant-numeric:tabular-nums }
+#progress { margin-left:auto; flex:none; color:var(--muted); font-size:12px; font-variant-numeric:tabular-nums }
+#scrub { display:block; appearance:none; width:100%; margin:0; height:22px; cursor:pointer; background:linear-gradient(to right,var(--teal) var(--progress),#dce7e4 var(--progress)) center /100% 5px no-repeat }
+#scrub::-webkit-slider-thumb { appearance:none; height:15px; width:15px; border:2px solid white; box-shadow:0 0 0 1px var(--teal); background:var(--teal); border-radius:20px }
+#scrub::-moz-range-thumb { height:12px; width:12px; border:2px solid white; box-shadow:0 0 0 1px var(--teal); background:var(--teal); border-radius:20px }
+@media (max-width:860px) {
+  main { grid-template-columns:minmax(0,1fr) 286px }
+  header,footer { padding:10px 12px; gap:10px }
+  nav { padding:10px 10px 0; gap:6px }
+  aside { padding:14px }
+  .group>button { width:29px }
+  .legend { padding:6px 12px 10px; gap:6px; font-size:11px }
+}
+/* The graph keeps its geometry while the cards adapt to the zoom level. */
+#zoom button:last-child { border-left:1px solid var(--line); margin-left:3px; border-radius:0 6px 6px 0 }
+#viewport :focus-visible { outline-offset:4px }
+.block { position:absolute; border:2px solid #d9cfe9; border-radius:21px; background:#f1eef9cc; pointer-events:none }
+.block.nested { border-color:#c3b0dd; background:#e9e2f5cc }
+.block.question { border-color:#cddced; background:#e9f2fabe }
+.block.activeBlock { border-color:#9877bc; box-shadow:0 0 0 1px #b29dca }
+.block.question.activeBlock { border-color:#7c99c5; box-shadow:0 0 0 1px #abbedd }
+.card.hypothesis { border-left:5px solid var(--kind) }
+.card.question { border-left:5px solid var(--kind) }
+.card.synthesis,.card.review,.card.conclusion { background:var(--tint); border-color:var(--kind) }
+.card[aria-pressed=true]:not(.research) { border-color:var(--teal) }
+.card .short,.card .code,#key { display:none }
+.mini .card { padding:10px 13px; border-width:2px; border-radius:16px }
+.mini .card time { display:none }
+.mini .card .row,.mini .card .mono { font-size:17px }
+.mini .card .row .icon { width:20px; height:20px }
+.mini .card strong { font-size:18px; line-height:1.07; -webkit-line-clamp:2 }
+.mini .card strong.long { font-size:16px }
+.mini .card .row { line-height:1.2 }
+.compact .card .meta { display:none }
+.compact .card strong { font-size:21px; -webkit-line-clamp:3 }
+.compact .card strong.long { font-size:19px }
+.mini .card[aria-pressed=true] { box-shadow:0 0 0 4px var(--teal) }
+.mini .fold { width:34px; height:34px; font-size:24px; border-radius:50% }
+.mini .branch .card .row:first-child { padding-right:34px }
+.small .card strong,.small .fold,.small .card .category { display:none }
+.foldHere { display:none; color:var(--teal); margin-top:12px; padding:6px 12px; min-height:40px; background:var(--mist); font-weight:550 }
+.small .foldHere,.phone .foldHere { display:flex }
+.small .card { padding:5px 11px 6px; border-width:3px; border-radius:18px }
+.small .card .row { font-size:26px; line-height:1.1; gap:9px }
+.small .card .row .icon { width:27px; height:27px }
+.small .card .code { display:block; font-size:25px }
+.small .card .short { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2;
+  line-height:1.02; font-size:32px; font-weight:620; letter-spacing:-.7px; overflow:hidden;
+  overflow-wrap:anywhere; text-wrap:balance; max-width:100% }
+.small .branch .card .row:first-child { padding-right:0 }
+.tiny .card .row { display:none }
+.tiny .card { justify-content:center; align-items:center; text-align:center; padding:1px 5px;
+  background:var(--tint); color:var(--kind); border:4px solid var(--kind) }
+.tiny .card .short { font-size:48px; letter-spacing:-1.3px }
+.tiny .card .short.long { font-size:43px }
+.tiny .card.methodology .short { font-size:34px }
+.tiny .card.hypothesis { color:#fff; background:#694093; border-color:#694093 }
+.tiny .card.hypothesis:hover { background:#563179; color:white }
+.tiny .card.research { color:white; background:#183b3b; border-color:#183b3b }
+.tiny .card[aria-pressed=true] { box-shadow:0 0 0 9px var(--teal) }
+.tiny .block { border-width:4px }
+.small #edges>path { stroke-width:3.7 }
+.tiny #edges>path { stroke-width:5.2 }
+.tiny #edges>path[stroke-dasharray] { stroke-dasharray:13 9 }
+/* At extreme zoom the diagram can be smaller than a line of readable text.
+   Keep a key in screen space without changing the map's coordinate system. */
+.micro #key:not(:empty) { display:flex; flex-wrap:wrap; justify-content:center; gap:6px;
+  padding:6px 10px 10px; max-height:min(144px,24dvh); overflow:auto; overscroll-behavior:contain }
+.micro #key button { background:white; border:1px solid #d6c7e6; box-shadow:0 1px 3px #331e4410;
+  font-size:13px; min-height:36px; max-width:100%; padding:4px 10px; color:#38274b }
+.micro #key button b { color:#694093; font-size:12px }
+.micro #key button:hover { background:#f4eefb }
+@media (max-height:500px) {
+  .micro #key:not(:empty) { flex-wrap:nowrap; justify-content:safe center; padding:3px 8px 6px }
+  .micro #key button { flex:none }
+}
+.micro .card .row:first-child { display:flex }
+.micro .card .code { font:650 61px/1.1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif }
+.micro .card .short,.micro .card .row .icon,.micro .card .state { display:none }
+.micro .card.hypothesis .row,.micro .card.research .row { color:white }
+
+.phone { -webkit-text-size-adjust:100% }
+.phone header { padding:12px 16px 4px; border:none; flex-wrap:wrap; gap:8px }
+.phone h1 { order:3; flex-basis:100%; margin:0; border:0; padding:0; font-size:15px }
+.phone .brand svg { width:30px; height:30px; border-radius:9px }
+.phone main { position:relative; grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr) }
+.phone #map { grid-template-rows:auto minmax(0,1fr) }
+.phone nav { align-items:center; padding:6px 12px 9px; gap:4px; background:white; border-bottom:1px solid var(--line) }
+.phone button .icon { width:20px; height:20px }
+.phone #find { display:flex; min-height:44px; width:44px }
+.phone #search,.phone.searching #zoom,.phone.searching #find { display:none }
+.phone.searching #search { display:flex; width:100%; padding:2px 3px 2px 12px; background:white }
+.phone #search input { flex:1; min-width:0; font-size:16px; height:44px }
+.phone #cancel { display:flex; width:44px; height:44px }
+.phone #results { top:54px; width:100%; overflow-wrap:anywhere; overscroll-behavior:contain; max-height:min(55dvh,420px) }
+.phone .legend { display:none }
+.phone #zoom { padding:2px; flex:0 1 auto }
+.phone #zoom button { width:clamp(36px,11.8vw,48px); height:44px }
+.phone #zoom #percent { width:54px; font-size:14px }
+.phone .fold::after { content:""; position:absolute; inset:-7px }
+.phone .fold { min-width:32px; min-height:32px; top:5px; right:6px; font-size:20px }
+.phone #panel { display:none }
+.phone.reading #panel { display:grid; position:absolute; inset:0; z-index:5; background:white; grid-template-rows:auto minmax(0,1fr) }
+.phone #back { display:flex; min-height:50px; border-radius:0; border-bottom:1px solid var(--line); justify-content:start; padding:0 14px; font-size:15px; color:var(--teal); font-weight:570 }
+.phone aside { border:0; padding:17px 18px 26px; font-size:16px }
+.phone aside .row,.phone .badge { font-size:13px }
+.phone aside h2 { font-size:22px; margin-top:5px }
+.phone aside h3 { font-size:16px }
+.phone .jump { padding:12px; min-height:48px }
+.phone .jump .row { flex-wrap:wrap }
+.phone .jump strong,.phone #inspector .evidence { font-size:15px; line-height:1.4 }
+.phone .history { min-height:44px; font-size:14px }
+.phone footer { flex-direction:column-reverse; gap:1px; padding:9px 16px 7px; background:white }
+.phone .timeline { width:100%; flex:auto }
+.phone .event { margin:0; font-size:13px; gap:8px; line-height:1.4 }
+.phone #progress { color:var(--teal); font-weight:600 }
+.phone #scrub { height:32px; touch-action:pan-y }
+.phone #scrub::-webkit-slider-thumb { height:19px; width:19px; box-shadow:0 0 0 1px var(--teal) }
+.phone #scrub::-moz-range-thumb { height:17px; width:17px }
+.phone .playback { gap:clamp(2px,2.7vw,18px) }
+.phone .playback button,.phone #play { width:44px; height:44px }
+.phone .playback .icon { width:22px; height:22px }
+@media (max-height:500px) {
+  header,.legend { display:none }
+  body { grid-template-rows:minmax(0,1fr) auto }
+  .phone nav { padding:3px 12px }
+  .phone #results { max-height:calc(100dvh - 74px) }
+}
+@media (min-width:560px) and (max-height:500px) {
+  .phone footer { flex-direction:row; gap:16px; padding:5px 12px }
+  .phone .playback { gap:3px }
+  .phone .timeline { flex:1 }
+
+}
+/* The author of a node and the agent editing it can be different. */
+header { position:relative; z-index:12 }
+#team { margin-left:auto; min-width:0 }
+#teamButton { border:1px solid var(--line); padding:7px 10px; color:var(--ink); font-size:13px;
+  min-height:36px; gap:7px; font-weight:580; background:white; white-space:nowrap; border-radius:10px }
+#teamButton[aria-expanded=true],#teamButton:hover { background:#f1f6f5 }
+#teamButton .count { background:#edf2f1; color:#48615d; font-size:12px; padding:1px 6px; border-radius:6px }
+#teamButton .icon:last-child { width:14px; height:14px }
+#roster { position:absolute; z-index:14; right:22px; top:calc(100% - 5px); width:min(366px,calc(100vw - 24px));
+  background:white; border:1px solid var(--line); border-radius:16px; padding:6px; max-height:min(70dvh,560px);
+  overflow:auto; overscroll-behavior:contain; box-shadow:0 12px 40px #19393621,0 2px 8px #1939360d }
+.member { justify-content:flex-start; text-align:left; width:100%; min-height:54px; padding:10px; gap:11px; border-radius:11px }
+.member[aria-pressed=true] { background:#e9f4f1; color:#005d51 }
+.member .copy { flex:1; min-width:0 }
+.member strong { display:block; font-size:14px; line-height:1.35; font-weight:600 }
+.member small { display:block; font-size:12px; color:#546a68; margin-top:3px }
+.member>.icon { color:var(--teal) }
+.avatar { flex:none; display:inline-flex; align-items:center; justify-content:center; padding:0 4px;
+  min-width:35px; height:35px; border-radius:11px; color:white; background:var(--actor,var(--teal)); font-size:13px; font-weight:650 }
+#teamButton .avatar { min-width:26px; height:22px; font-size:12px; border-radius:6px }
+#agentBar { display:flex; background:white; padding:7px 9px 7px 12px; border:1px solid var(--line);
+  border-radius:12px; margin:9px 18px 0; gap:9px; align-items:center; box-shadow:0 1px 4px #19393608 }
+#agentBar .summary { min-width:0; flex:1 }
+#agentName { display:block; font-size:14px; font-weight:620; letter-spacing:-.15px }
+#agentStats { display:flex; gap:10px; align-items:center; font-size:12px; line-height:1.5; color:#415759 }
+#agentStats span { display:flex; gap:5px; align-items:center; white-space:nowrap }
+#agentStats span::before { content:''; width:10px; height:8px; border-radius:3px; border:2px solid var(--actor) }
+#agentStats span:last-child::before { border-style:dashed }
+#agentNav { gap:3px; flex:none }
+#agentNav button { width:34px; height:34px; color:var(--teal) }
+#agentPage { font-size:12px; font-variant-numeric:tabular-nums; min-width:32px; text-align:center }
+#agentNav #agentClear { color:var(--ink); border-left:1px solid var(--line); margin-left:3px; border-radius:0 7px 7px 0 }
+.card[data-contribution=other]:not(:focus):not(:hover):not([aria-pressed=true]) { opacity:.28; filter:grayscale(.45) }
+.card[data-contribution=author],.card[data-contribution=editor] {
+  outline:var(--ring,3px) solid var(--actor); outline-offset:var(--ring,3px) }
+.card[data-contribution=editor] { outline-style:dashed }
+.small { --ring:5px }
+.tiny { --ring:7px }
+.micro { --ring:9px }
+.credits { margin-top:8px }
+.credit { color:var(--actor); background:#f4f7f7; font-weight:560; border-radius:7px; padding:4px 8px }
+.credit:hover { text-decoration:underline }
+.phone #teamButton { padding:5px 8px; min-height:38px; gap:6px }
+.phone #roster { top:54px; right:12px; max-height:calc(100dvh - 84px) }
+.phone #agentBar { padding:4px 7px 8px 12px; margin:0; border:0; border-bottom:1px solid var(--line); border-radius:0; gap:8px }
+.phone #agentName { font-size:13px }
+.phone #agentStats { font-size:11px; gap:7px }
+.phone #agentNav button { width:39px; height:42px }
+.phone .credit { min-height:36px }
+@media (max-width:380px) {
+  #agentBar>.avatar { display:none }
+  #agentNav { gap:0 }
+  .phone #agentNav button { width:34px }
+  .phone #teamButton>.icon:first-child { display:none }
+}
+@media (max-width:355px) {
+  .phone .brand svg { display:none }
+  .phone header { padding-inline:12px; gap:6px }
+  .phone #mode { padding-inline:7px }
+}
+@media (max-height:500px) {
+  header { display:flex; padding:0; height:0; position:absolute; right:0; left:0; top:0 }
+  header .brand,header h1,header #mode { display:none }
+  #team { position:absolute; right:72px; top:8px }
+  header #roster,.phone #roster { right:10px; top:51px; max-height:calc(100dvh - 61px) }
+  .searching #team,.reading #team { display:none }
+  .phone #agentBar { padding:0 12px }
+  .phone #agentBar .summary { display:flex; gap:16px; align-items:center }
+  .phone #agentStats { flex:none }
+  body:not(.phone) #team { top:16px; right:calc(clamp(315px,26vw,420px) + 252px) }
+}
+@media (max-height:500px) and (max-width:480px) {
+  body.phone { grid-template-rows:auto minmax(0,1fr) auto }
+  .phone header { height:auto; position:relative; padding:2px 12px }
+  .phone header .brand,.phone header #mode { display:flex }
+  .phone #team { position:static }
+  .phone #roster { top:42px }
+  .phone #agentStats { display:none }
+}
+/* Review highlights only the nodes that need attention. */
+#reviewToggle { margin-left:auto; padding:0 12px; color:#424f96; font-size:13px; font-weight:600; flex:none }
+#reviewToggle[aria-pressed=true] { color:white; background:#454e94; border-color:#454e94 }
+#reviewCount { display:block; min-width:19px; padding:1px 5px; font-size:12px; border-radius:12px; color:#842e0e; background:#ffe5cb }
+#reviewVersion,.reviewBack {
+  border:1px solid #d5d9ec; background:white; border-radius:8px; padding:5px 10px;
+  min-height:35px; color:#424f96; font-weight:590; cursor:pointer }
+[data-review],[data-purpose=unknown] { --tone:#53656b; --wash:#ecf0f1 }
+[data-review=critical] { --tone:#a51d35; --wash:#ffe7eb }
+[data-review=weak] { --tone:#944605; --wash:#fff0d6 }
+[data-review=adequate] { --tone:#175b85; --wash:#e5f2fb }
+[data-review=strong],[data-purpose=fulfilled] { --tone:#056548; --wash:#dbf6ed }
+[data-review=methodology] { --tone:#414e92; --wash:#ebedfc }
+[data-purpose=unfulfilled] { --tone:#87265d; --wash:#fce6f3 }
+[data-purpose=partial] { --tone:#564196; --wash:#eeeaff }
+.rating { display:inline-flex; align-items:center; font-size:12px; font-weight:620; line-height:1.35;
+  background:var(--wash); color:var(--tone); border-radius:5px; padding:2px 6px }
+.card[data-review] { --alert:#ad450f; outline:3px solid var(--alert); outline-offset:1px }
+.card[data-review=critical] { --alert:#ac1d36 }
+.card[data-review]:focus-visible { box-shadow:0 0 0 7px #78d5ce }
+.reviewMark { position:absolute; bottom:-16px; left:12px; display:flex; align-items:center;
+  border-radius:7px; color:white; background:var(--alert); padding:3px 8px; gap:4px;
+  font-weight:660; font-size:13px; line-height:1.2; pointer-events:none; box-shadow:0 0 0 2px white }
+.mini .reviewMark { font-size:18px; bottom:-20px }
+.small .reviewMark { font-size:24px; bottom:-22px }
+.tiny .card[data-review] { outline-width:6px }
+.tiny .card[data-review] .short { font-size:41px; margin-bottom:16px; line-height:1 }
+.tiny .reviewMark { font-size:42px; line-height:1; padding-block:0; bottom:-30px; border-radius:9px }
+.tiny .reviewMark .verbose { display:none }
+.purposeMark { position:absolute; bottom:-12px; right:12px; background:var(--wash); color:var(--tone);
+  border:1px solid currentColor; border-radius:12px; padding:2px 7px; font-size:12px; font-weight:650;
+  line-height:1.2; pointer-events:none; box-shadow:0 0 0 2px white }
+.mini .purposeMark { font-size:21px; bottom:-17px }
+.mini .purposeMark .verbose { display:none }
+.tiny .purposeMark { font-size:38px; bottom:-26px }
+.reviewHeading { display:flex; align-items:center; gap:8px; margin-bottom:7px }
+.reviewHeading h2 { font-size:19px; margin:0 }
+.reviewHeading button { margin-left:auto; width:33px; height:33px }
+#reviewVersion { font-size:13px; width:100%; margin-bottom:10px }
+#reviewPanel .identity { color:var(--muted); font-size:12px }
+#reviewPanel summary,#inspector .problem summary { cursor:pointer; padding:8px 0; color:#424f96; font-size:13px; font-weight:580 }
+#reviewPanel .reviewScores { display:flex; gap:8px; justify-content:space-between; margin:12px 0; padding:10px 0;
+  color:#516269; border-block:1px solid var(--line); font-variant-numeric:tabular-nums; font-size:12px }
+.reviewScores span { display:flex; flex-wrap:wrap; column-gap:4px; align-items:baseline }
+.reviewScores strong { font-weight:660; font-size:14px; color:var(--ink); white-space:nowrap }
+.reviewMethodology,.reviewPurpose { border-block:1px solid var(--line); margin:10px 0 4px }
+.reviewMethodology+.reviewPurpose { border-top:0; margin-top:0 }
+.reviewPurpose .counts { display:flex; flex-wrap:wrap; gap:4px; margin-top:6px }
+.purposeDetail { margin-top:12px; border-left:3px solid var(--tone); padding-left:10px }
+.purposeDetail h3 { display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin:0 }
+.reviewMethodology summary strong { white-space:nowrap }
+.reviewMethodology .counts { display:block; font-size:13px; font-weight:450; line-height:1.5; color:#384c50 }
+.reviewMethodology .reviewLinks { margin-bottom:9px }
+.problem { padding:12px 0 6px; border-top:1px solid var(--line); font-size:14px }
+.problemTitle { display:flex; align-items:baseline; gap:8px }
+.problemTitle h3 { margin:0; line-height:1.3; font-size:15px; font-weight:640; letter-spacing:-.24px }
+.problemNumber { flex:none; background:#ffeddc; color:#9c390d; border-radius:7px; text-align:center;
+  font-size:13px; font-weight:680; line-height:23px; min-width:23px; padding-inline:4px }
+.problem[data-review=critical] .problemNumber { color:#a51d35; background:#ffe7eb }
+.problem .fix,#inspector .problem .fix { margin:5px 0 3px 31px; font-size:14px; line-height:1.45; color:#354d51 }
+.problemInfo { display:flex; align-items:flex-start; margin-left:31px; gap:10px; font-size:13px }
+.problemInfo .locate { flex:none; display:flex; align-items:center; padding:0 6px; min-height:32px;
+  color:var(--teal); background:#eef6f4; font-weight:570; max-width:66% }
+.locate .icon { width:14px; height:14px }
+.problemInfo:has(details[open]) { display:block }
+.problemInfo:has(details[open]) .locate { display:none }
+.problemInfo details { min-width:0 }
+.reviewHelp,.reviewItem,.reviewText { font-size:13px; white-space:pre-wrap; color:#384c50; line-height:1.5 }
+.reviewHelp p,.reviewText,.reviewItem p { margin:7px 0 }
+.reviewItem { padding:0 0 8px }
+.reviewItem .context { color:var(--muted); font-size:12px; margin:6px 0 }
+.reviewLinks { display:flex; gap:5px; flex-wrap:wrap; margin-top:9px }
+.reviewLinks button,.reviewStep { color:var(--teal); background:#eef6f4; padding:5px 7px; min-height:30px;
+  font-size:12px; max-width:100%; text-align:left }
+.reviewLinks .anchor { background:#12695e; color:white }
+.reviewStep { background:transparent; padding:4px 0; text-decoration:underline; text-underline-offset:3px }
+.reviewBack { margin:12px 0; font-size:13px }
+.reviewNotice { color:#4c5c71; font-size:13px; background:#f3f5fb; border-radius:8px; padding:10px; margin:10px 0 }
+.reviewNotice button { color:#424f96; margin-top:7px; font-weight:590 }
+.reviewFull h3 { margin:18px 0 8px; font-size:14px }
+.reviewFull select { border:1px solid var(--line); background:white; border-radius:7px; color:#424f96;
+  padding:6px; margin-bottom:8px; width:100%; min-height:36px }
+.phone .reviewFull select { min-height:44px }
+#reviewPanel .reviewRow>summary { display:flex; align-items:center; gap:6px; color:var(--ink);
+  justify-content:space-between; border-top:1px solid var(--line); line-height:1.35; font-weight:510 }
+.reviewRow .rating { flex:none }
+.reviewRow summary:before { content:'›'; color:#424f96; font-size:18px; line-height:1 }
+.reviewRow[open] summary:before { transform:rotate(90deg) }
+.reviewRow .name { flex:1 }
+.reviewFull .identity { margin:6px 0 }
+.phone #reviewToggle { min-height:44px; margin:0; padding:0 6px; gap:4px }
+.phone.searching #reviewToggle { display:none }
+.phone #reviewVersion { font-size:16px; min-height:44px }
+.phone .reviewBack,.phone .reviewLinks button,.phone .reviewStep,.phone .reviewHeading button,.phone .problemInfo .locate {
+  font-size:14px; min-height:44px }
+.phone #reviewPanel summary,.phone #inspector .problem summary { padding:11px 0; font-size:15px; min-height:44px }
+.phone .reviewItem,.phone .reviewNotice,.phone .reviewText,.phone .reviewHelp,
+.phone .problem .fix,.phone #inspector .problem .fix { font-size:15px }
+.phone .problemTitle h3 { font-size:16px }
+.phone .rating,.phone .reviewItem .context { font-size:13px }
+@media (max-width:450px) {
+  .phone #reviewToggle .icon { display:none }
+  .phone.withReviews #zoom button { width:clamp(29px,calc((100vw - 233px)/4),44px) }
+  .phone.withReviews #zoom #percent { width:44px; font-size:12px }
+}
+@media (max-width:342px) {
+  .phone #reviewToggle { padding:0 4px; font-size:12px }
+  .phone #reviewCount { display:none }
+  .phone.withReviews nav { padding-inline:5px }
+}
+@media (min-width:481px) and (max-height:500px) {
+  .phone.withReviews #zoom { margin-right:auto }
+  body:not(.phone).withReviews #reviewToggle .icon { display:none }
+  body:not(.phone).withReviews #team { right:calc(clamp(315px,26vw,420px) + 345px) }
+  body:not(.phone).withReviews #search { max-width:calc(100% - 490px) }
+}
+@media (min-width:481px) and (max-width:605px) and (max-height:500px) {
+  .phone.withReviews #reviewToggle .icon,.phone.withReviews #teamButton>.icon:first-child { display:none }
+  .phone.withReviews #zoom button { width:clamp(29px,calc((100vw - 385px)/4),48px) }
+  .phone.withReviews footer { flex-direction:row; gap:16px; padding:5px 12px }
+  .phone.withReviews .playback { gap:3px }
+  .phone.withReviews .timeline { flex:1 }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h3c6 0 2-7 9-7M9 12c6 0 2 7 9 7"/><circle cx="4" cy="12" r="2"/><circle cx="20" cy="5" r="2"/><circle cx="20" cy="19" r="2"/></svg>Tracer</div>
+  <h1 class="ellipsis" id="heading"></h1>
+  <div id="team">
+    <button id="teamButton" aria-controls="roster" aria-expanded="false"></button>
+    <div id="roster" role="group" aria-label="Agent contributions" hidden></div>
+  </div>
+  <span id="mode" class="row">Trace</span>
+</header>
+<main>
+  <div id="map">
+    <div id="tools">
+    <nav aria-label="Map controls">
+      <div id="search" class="group">
+        <input type="search" id="query" placeholder="Search by title or ID" aria-label="Search by title or ID" autocomplete="off" enterkeyhint="search">
+        <button id="cancel" title="Close search"></button>
+        <div id="results" hidden></div>
+      </div>
+      <button id="reviewToggle" class="group" aria-pressed="false" aria-controls="reviewPanel" title="Research review" hidden>Review<span id="reviewCount" hidden></span></button>
+      <div class="group" id="zoom">
+        <button id="minus" title="Zoom out"></button>
+        <button id="percent" title="Reset zoom"></button>
+        <button id="plus" title="Zoom in"></button>
+        <button id="fit" title="Fit map to screen"></button>
+        <button id="branches" title="Collapse branches"></button>
+      </div>
+      <button id="find" title="Find a node"></button>
+    </nav>
+    <div id="agentBar" hidden>
+      <span class="avatar" id="agentTag"></span>
+      <div class="summary">
+        <span class="ellipsis" id="agentName"></span>
+        <div id="agentStats"></div>
+      </div>
+      <div class="row" id="agentNav">
+        <button id="agentPrev" title="Previous node by this agent"></button>
+        <span id="agentPage" aria-live="polite"></span>
+        <button id="agentNext" title="Next node by this agent"></button>
+        <button id="agentClear" title="Show all agents"></button>
+      </div>
+    </div>
+    </div>
+    <div id="viewport" tabindex="0" role="region" aria-label="Research map">
+      <div id="space"><div id="tree"></div></div>
+    </div>
+    <div id="key" role="group" aria-label="Hypotheses on the map"></div>
+    <div class="legend"><strong>Research flow →</strong><i></i><span>Dependency</span><i class="branch"></i><span>Branch</span><i class="extra"></i><span>Other links to the selected node</span></div>
+  </div>
+  <div id="panel">
+    <button id="back"></button>
+    <aside id="inspector" aria-label="Node details"></aside>
+    <aside id="reviewPanel" aria-label="Research review" hidden>
+      <div class="reviewHeading">
+        <h2 id="reviewHeading">Research review</h2>
+        <button id="reviewClose" title="Close review"></button>
+      </div>
+      <select id="reviewVersion" aria-label="Review version" hidden></select>
+      <div id="reviewContent"></div>
+    </aside>
+  </div>
+</main>
+<footer>
+  <div class="row playback">
+    <button id="first" title="Go to first event"></button>
+    <button id="prev" title="Previous event (←)"></button>
+    <button id="play" title="Play (Space)"></button>
+    <button id="next" title="Next event (→)"></button>
+    <button id="last" title="Go to latest event"></button>
+  </div>
+  <div class="timeline">
+    <div class="event"><time id="stamp"></time><span id="eventText" class="ellipsis"></span><span id="progress"></span></div>
+    <input id="scrub" type="range" min="1" step="1" aria-label="Research timeline">
+  </div>
+</footer>
+<script type="application/json" id="trace-data">{"events": [{"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 1, "at": "2026-12-22T21:33:15.435949+00:00", "agent": "A1", "action": "create", "node": {"id": "R1", "parent": null, "type": "research", "author": "A1", "status": "active", "outcome": null, "title": "Why did Andrej Babiš stay in politics?", "detail": "", "relations": [], "evidence": [], "task": "Why did Andrej Babiš stay in Czech politics from the launch of ANO in 2011 to his return to government in December 2025? How did the case for staying evolve?", "purpose": "Explain the decision to stay after electoral setbacks and distinguish what the public record can establish about motivation from what remains uncertain."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 2, "at": "2026-12-22T21:33:15.436143+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.M1", "parent": "R1", "type": "methodology", "author": "A1", "status": "completed", "outcome": null, "title": "Research plan", "detail": "Compare six explanations across entry, governing, the 2021 and 2023 defeats, and the 2025 return. Look for dated statements, observable decisions and counterevidence. Distinguish public justifications, political opportunities and possible personal incentives. Combine related findings, then have an independent devil’s advocate test the strongest reading and the premise of change before reaching a conclusion.", "relations": [{"type": "plans", "target": "R1"}], "evidence": [], "short_title": "Methodology", "task": "Compare six explanations across entry, governing, the 2021 and 2023 defeats, and the 2025 return. Look for dated statements, observable decisions and counterevidence. Distinguish public justifications, political opportunities and possible personal incentives. Combine related findings, then have an independent devil’s advocate test the strongest reading and the premise of change before reaching a conclusion.", "purpose": "An action can fit several explanations. Comparing what he said with choices he could have made at each turning point helps identify which explanations the evidence actually distinguishes."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 3, "at": "2026-12-22T21:33:15.464451+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.H1", "parent": "R1", "type": "hypothesis", "author": "A1", "status": "active", "outcome": null, "title": "A mission to reform the state", "detail": "", "relations": [], "evidence": [], "task": "Test whether the promise to fix how the state works remained a public reason to serve.", "purpose": "A continuing mission could explain persistence across changes of office.", "short_title": "Reform the state"}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 4, "at": "2026-12-22T21:33:15.489852+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.H2", "parent": "R1", "type": "hypothesis", "author": "A1", "status": "active", "outcome": null, "title": "A duty to his voters", "detail": "", "relations": [], "evidence": [], "task": "Test whether Babiš invoked a personal obligation to supporters when deciding to stay after defeats.", "purpose": "A request from voters could explain why losing one contest did not end his political career.", "short_title": "Duty to voters"}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 5, "at": "2026-12-22T21:33:15.515187+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.H3", "parent": "R1", "type": "hypothesis", "author": "A1", "status": "active", "outcome": null, "title": "Keeping ANO together", "detail": "", "relations": [], "evidence": [], "task": "Test whether dependence on its founder gave ANO a reason to keep Babiš at the helm after setbacks.", "purpose": "Separate incentives to lead the party from reasons to hold a public office.", "short_title": "Leading ANO"}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 6, "at": "2026-12-22T21:33:15.542074+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.H4", "parent": "R1", "type": "hypothesis", "author": "A1", "status": "active", "outcome": null, "title": "A route back to power", "detail": "", "relations": [], "evidence": [], "task": "Test whether Babiš kept pursuing a national leadership role when his route to office changed.", "purpose": "An attempt to regain office should be visible in his choices, even if his personal reasons are not.", "short_title": "Return to office"}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 7, "at": "2026-12-22T21:33:15.568813+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.H5", "parent": "R1", "type": "hypothesis", "author": "A1", "status": "active", "outcome": null, "title": "Parliamentary immunity", "detail": "", "relations": [], "evidence": [], "task": "Test whether the timing and scope of immunity make it a convincing explanation for staying in politics.", "purpose": "Assess a possible legal incentive without assuming misconduct or inferring intent from a benefit.", "short_title": "Legal protection"}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 8, "at": "2026-12-22T21:33:15.594677+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.H6", "parent": "R1", "type": "hypothesis", "author": "A1", "status": "active", "outcome": null, "title": "Business interests", "detail": "", "relations": [], "evidence": [], "task": "Test whether the record on Agrofert connects a potential financial interest to decisions to remain in office or return.", "purpose": "Distinguish documented conflicts and the costs of office from evidence of personal motive.", "short_title": "Business interests"}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 9, "at": "2026-12-22T21:33:15.620724+00:00", "agent": "A1", "action": "delegate", "delegation": {"id": "A2", "parent": "A1", "scope": "R1.H1", "context": ["R1.M1"]}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 10, "at": "2026-12-22T21:33:15.646327+00:00", "agent": "A1", "action": "delegate", "delegation": {"id": "A3", "parent": "A1", "scope": "R1.H2", "context": ["R1.M1"]}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 11, "at": "2026-12-22T21:33:15.672319+00:00", "agent": "A1", "action": "delegate", "delegation": {"id": "A4", "parent": "A1", "scope": "R1.H3", "context": ["R1.M1"]}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 12, "at": "2026-12-22T21:33:42.150980+00:00", "agent": "A2", "action": "create", "node": {"id": "R1.H1.V1", "parent": "R1.H1", "type": "verification", "author": "A2", "status": "active", "outcome": null, "title": "The founding appeal", "detail": "", "relations": [{"type": "tests", "target": "R1.H1"}], "evidence": [], "task": "Check how Babiš explained his entry into politics in 2011–13.", "purpose": "Establish which problems he publicly promised to solve."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 13, "at": "2026-12-22T21:33:42.181163+00:00", "agent": "A2", "action": "create", "node": {"id": "R1.H1.V2", "parent": "R1.H1", "type": "verification", "author": "A2", "status": "active", "outcome": null, "title": "The 2025 return", "detail": "", "relations": [{"type": "tests", "target": "R1.H1"}], "evidence": [], "task": "Compare his 2025 priorities and first decisions with those early promises.", "purpose": "Identify which reforms he still invoked and which issues took precedence."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 14, "at": "2026-12-22T21:33:50.975209+00:00", "agent": "A3", "action": "create", "node": {"id": "R1.H2.V1", "parent": "R1.H2", "type": "verification", "author": "A3", "status": "active", "outcome": null, "title": "The 2021 move to opposition", "detail": "", "relations": [{"type": "tests", "target": "R1.H2"}], "evidence": [], "task": "Check what Babiš said about leaving politics after the 2021 parliamentary election and whether he took his seat.", "purpose": "Losing control of government gave him a choice about serving in opposition."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 15, "at": "2026-12-22T21:33:51.004491+00:00", "agent": "A3", "action": "create", "node": {"id": "R1.H2.V2", "parent": "R1.H2", "type": "verification", "author": "A3", "status": "active", "outcome": null, "title": "The 2023 presidential defeat", "detail": "", "relations": [{"type": "tests", "target": "R1.H2"}], "evidence": [], "task": "Compare his first reaction to losing the presidency with his later decision about his parliamentary seat.", "purpose": "The two moments can show whether he linked a specific decision to requests from supporters."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 16, "at": "2026-12-22T21:33:56.009170+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.H4.V1", "parent": "R1.H4", "type": "verification", "author": "A1", "status": "active", "outcome": null, "title": "The presidency in 2023", "detail": "", "relations": [{"type": "tests", "target": "R1.H4"}], "evidence": [], "task": "Check the office Babiš sought after leaving government and what he said he could accomplish there.", "purpose": "A different office could reveal a wider ambition or a new way to pursue the same policies."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 17, "at": "2026-12-22T21:33:56.035606+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.H4.V2", "parent": "R1.H4", "type": "verification", "author": "A1", "status": "active", "outcome": null, "title": "The premiership in 2025", "detail": "", "relations": [{"type": "tests", "target": "R1.H4"}], "evidence": [], "task": "Check whether Babiš sought and secured another term as prime minister and what he pledged when he returned.", "purpose": "Holding office proves an opportunity materialized. It cannot by itself tell us why he took it."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 18, "at": "2026-12-22T21:33:56.060692+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.H5.V1", "parent": "R1.H5", "type": "verification", "author": "A1", "status": "active", "outcome": null, "title": "Earlier immunity votes", "detail": "", "relations": [{"type": "tests", "target": "R1.H5"}], "evidence": [], "task": "Check whether an MP could prevent prosecution simply by keeping a seat, using earlier votes in this case.", "purpose": "Repeated consent to prosecution would weaken a claim of dependable protection."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 19, "at": "2026-12-22T21:33:56.086020+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.H5.V2", "parent": "R1.H5", "type": "verification", "author": "A1", "status": "active", "outcome": null, "title": "The 2025 election", "detail": "", "relations": [{"type": "tests", "target": "R1.H5"}], "evidence": [], "task": "Check how the new parliamentary term affected proceedings and whether Babiš needed to be prime minister for that effect.", "purpose": "A benefit of a parliamentary seat cannot on its own explain the choice to lead a government."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 20, "at": "2026-12-22T21:33:56.111763+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.H6.V1", "parent": "R1.H6", "type": "verification", "author": "A1", "status": "active", "outcome": null, "title": "The Agrofert audit", "detail": "", "relations": [{"type": "tests", "target": "R1.H6"}], "evidence": [], "task": "Check what European institutions found about the relationship between Babiš and Agrofert during his first premiership, including his response.", "purpose": "An official finding can establish a conflict without explaining a choice to stay."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 21, "at": "2026-12-22T21:33:56.138658+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.H6.V2", "parent": "R1.H6", "type": "verification", "author": "A1", "status": "active", "outcome": null, "title": "The price of returning", "detail": "", "relations": [{"type": "tests", "target": "R1.H6"}], "evidence": [], "task": "Check how his business ties affected the 2025 appointment, including any pledge, implementation deadline and unresolved questions.", "purpose": "If office also imposed business costs, a simple story of financial gain would be harder to sustain."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 22, "at": "2026-12-22T21:34:01.701663+00:00", "agent": "A4", "action": "create", "node": {"id": "R1.H3.V1", "parent": "R1.H3", "type": "verification", "author": "A4", "status": "active", "outcome": null, "title": "Votes for Babiš", "detail": "", "relations": [{"type": "tests", "target": "R1.H3"}], "evidence": [], "task": "Check the leadership ballots after the 2021 and 2023 defeats, including rival candidates and vote counts.", "purpose": "Measure how strongly ANO delegates backed another term for their founder."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 23, "at": "2026-12-22T21:34:01.732299+00:00", "agent": "A4", "action": "create", "node": {"id": "R1.H3.V2", "parent": "R1.H3", "type": "verification", "author": "A4", "status": "active", "outcome": null, "title": "Who could take over?", "detail": "", "relations": [{"type": "tests", "target": "R1.H3"}], "evidence": [], "task": "Check who asked Babiš to stay and which duties he handed to potential successors.", "purpose": "Distinguish a preference for continuity from a lack of alternatives."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 24, "at": "2026-12-22T21:34:57.740398+00:00", "agent": "A2", "action": "update", "node": {"id": "R1.H1.V1", "parent": "R1.H1", "type": "verification", "author": "A2", "status": "completed", "outcome": null, "title": "The founding appeal", "detail": "", "relations": [{"type": "tests", "target": "R1.H1"}], "evidence": [{"source": "https://ct24.ceskatelevize.cz/clanek/domaci/nas-stat-je-firma-v-krizi-mini-babis-a-pujde-do-voleb-257894", "note": "ČT24 reported his criticism of political corruption and his comparison of the state to a business in crisis on 26 November 2011."}, {"source": "https://radiozurnal.rozhlas.cz/andrej-babis-ve-dvaceti-minutach-radiozurnalu-6307059", "note": "On 14 October 2013 he told Czech Radio that ministries paid different prices for chairs and advocated central purchasing."}], "task": "Check how Babiš explained his entry into politics in 2011–13.", "purpose": "Establish which problems he publicly promised to solve.", "result": "In November 2011 Babiš accused established politicians of corruption and called for outsiders to run the state. In October 2013 he proposed pooling government purchases to cut costs."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 25, "at": "2026-12-22T21:34:57.767592+00:00", "agent": "A2", "action": "update", "node": {"id": "R1.H1.V2", "parent": "R1.H1", "type": "verification", "author": "A2", "status": "completed", "outcome": null, "title": "The 2025 return", "detail": "", "relations": [{"type": "tests", "target": "R1.H1"}], "evidence": [{"source": "https://www.irozhlas.cz/zpravy-domov/babis-se-po-uderu-berli-vratil-a-znovu-odstartoval-kampan-jsem-jasny-kandidat-na_2509051411_jgr", "note": "On 5 September 2025 Czech Radio reported his reasons for seeking office and listed energy costs, housing and pensions among ANO priorities."}, {"source": "https://vlada.gov.cz/cz/media-centrum/aktualne/vlada-andreje-babise-odmitla-migracni-pakt-eu-i-novy-system-obchodovani-s-emisnimi-povolenkami--domacnostem-i-firmam-zlevni-elektrinu-224297/", "note": "On 16 December 2025 the cabinet agreed to shift a renewable energy fee from electricity users to the state budget."}, {"source": "https://vlada.gov.cz/cz/media-centrum/tiskove-konference/tiskova-konference-po-jednani-vlady--22--prosince-2025-224589/", "note": "On 22 December 2025 Babiš described a 5% operating cost savings target and a review of consulting and public relations contracts."}], "task": "Compare his 2025 priorities and first decisions with those early promises.", "purpose": "Identify which reforms he still invoked and which issues took precedence.", "result": "In September 2025 Babiš cited his experience as prime minister and voter demand. In December his cabinet moved to cut electricity bills and he asked ministers to review outside contracts."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 26, "at": "2026-12-22T21:34:57.793153+00:00", "agent": "A2", "action": "create", "node": {"id": "R1.H1.F1", "parent": "R1.H1", "type": "finding", "author": "A2", "status": "completed", "outcome": null, "title": "From outsider to former premier", "detail": "", "relations": [{"type": "derives_from", "target": "R1.H1.V1"}, {"type": "derives_from", "target": "R1.H1.V2"}, {"type": "supports", "target": "R1.H1"}], "evidence": [], "task": "Compare how Babiš presented his qualifications in each period.", "purpose": "Distinguish a lasting policy goal from a change in his appeal to voters.", "result": "He still promised to curb waste. Where he once argued for outsiders, he now cited his own record in office."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 27, "at": "2026-12-22T21:35:00.870284+00:00", "agent": "A2", "action": "update", "node": {"id": "R1.H1", "parent": "R1", "type": "hypothesis", "author": "A1", "status": "completed", "outcome": "partially_confirmed", "title": "A mission to reform the state", "detail": "", "relations": [], "evidence": [], "task": "Test whether the promise to fix how the state works remained a public reason to serve.", "purpose": "A continuing mission could explain persistence across changes of office.", "short_title": "Reform the state", "result": "Better management remained part of his public case. The 2025 evidence gives less reason to treat fighting corruption as his main reason to return."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 28, "at": "2026-12-22T21:35:37.281758+00:00", "agent": "A4", "action": "update", "node": {"id": "R1.H3.V1", "parent": "R1.H3", "type": "verification", "author": "A4", "status": "completed", "outcome": null, "title": "Votes for Babiš", "detail": "", "relations": [{"type": "tests", "target": "R1.H3"}, {"type": "supports", "target": "R1.H3"}], "evidence": [{"source": "https://ct24.ceskatelevize.cz/clanek/domaci/ano-si-sefem-zvolilo-opet-babise-prvnim-mistopredsedou-nove-havlicka-23436", "note": "ČT24 reported the 2022 vote and his call for a new leader to contest the 2025 election."}, {"source": "https://ct24.ceskatelevize.cz/clanek/domaci/babis-na-celostatnim-snemu-ano-obhajuje-pozici-predsedy-nema-protikandidata-345913", "note": "ČT24 reported the 2024 vote and nominations from all 14 regions."}, {"source": "https://www.anobudelip.cz/cs/zpravy/projev-andreje-babise-na-celostatnim-snemu-za-lepsi-cesko", "note": "In his 2024 speech, Babiš said he had considered leaving in 2023. He credited support from ANO members and especially the public for his decision to stay and wanted to lead the 2025 campaign."}], "task": "Check the leadership ballots after the 2021 and 2023 defeats, including rival candidates and vote counts.", "purpose": "Measure how strongly ANO delegates backed another term for their founder.", "result": "On 12 February 2022, Babiš won 76 of 95 votes and urged ANO to elect a successor in 2024. On 10 February 2024, he ran again and won 88 of 98 votes. He faced no rival in either ballot."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 29, "at": "2026-12-22T21:35:37.311095+00:00", "agent": "A4", "action": "update", "node": {"id": "R1.H3.V2", "parent": "R1.H3", "type": "verification", "author": "A4", "status": "completed", "outcome": null, "title": "Who could take over?", "detail": "", "relations": [{"type": "tests", "target": "R1.H3"}, {"type": "limits", "target": "R1.H3"}], "evidence": [{"source": "https://www.seznamzpravy.cz/clanek/volby-prezidentske-schillerova-je-to-nevyhra-ale-mame-nejlepsi-vysledek-za-dobu-existence-ano-224630", "note": "On 28 January, Schillerová highlighted his 2.4 million votes and said she would back him as chair."}, {"source": "https://www.novinky.cz/clanek/domaci-ano-v-bode-zlomu-snemovna-bez-babise-40421593", "note": "On 31 January, Havlíček backed him in both roles and stressed his ability to reach voters in the regions."}, {"source": "https://ct24.ceskatelevize.cz/clanek/domaci/babis-zustava-poslancem-i-predsedou-ano-hlavnimi-tvaremi-ale-budou-schillerova-a-havlicek-10484", "note": "ČT24 reported the division of roles on 8 February. Deputy chair Ivo Vondrák resigned after backing Babiš’s opponent."}, {"source": "https://www.anobudelip.cz/cs/zpravy/babis-koalice-zazije-peklo", "note": "On 18 February, Babiš described Havlíček chairing weekly shadow cabinet meetings while he focused on party strategy."}], "task": "Check who asked Babiš to stay and which duties he handed to potential successors.", "purpose": "Distinguish a preference for continuity from a lack of alternatives.", "result": "After the January 2023 presidential defeat, Alena Schillerová and Karel Havlíček both wanted Babiš to stay as chair. On 8 February he kept the chair and his parliamentary seat. Havlíček took over the shadow cabinet and Schillerová continued to lead ANO’s MPs."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 30, "at": "2026-12-22T21:35:37.336795+00:00", "agent": "A4", "action": "create", "node": {"id": "R1.H3.F1", "parent": "R1.H3", "type": "finding", "author": "A4", "status": "completed", "outcome": null, "title": "A postponed handover", "detail": "", "relations": [{"type": "derives_from", "target": "R1.H3.V1"}, {"type": "derives_from", "target": "R1.H3.V2"}, {"type": "supports", "target": "R1.H3"}], "evidence": [], "task": "Compare the proposed succession with the roles ANO actually assigned.", "purpose": "Assess whether the party needed Babiš to hold every leading role.", "result": "Senior allies valued his reach with voters even as they shared the work of opposition. The unopposed ballots leave open how a successor would have fared."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 31, "at": "2026-12-22T21:35:37.362329+00:00", "agent": "A4", "action": "update", "node": {"id": "R1.H3", "parent": "R1", "type": "hypothesis", "author": "A1", "status": "completed", "outcome": "partially_confirmed", "title": "Keeping ANO together", "detail": "", "relations": [], "evidence": [], "task": "Test whether dependence on its founder gave ANO a reason to keep Babiš at the helm after setbacks.", "purpose": "Separate incentives to lead the party from reasons to hold a public office.", "short_title": "Leading ANO", "result": "ANO gave Babiš a reason to keep leading it. He credited party support but put greater weight on the public. The evidence cannot establish that ANO needed him as prime minister or would have split without him."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 32, "at": "2026-12-22T21:35:57.535102+00:00", "agent": "A3", "action": "update", "node": {"id": "R1.H2.V1", "parent": "R1.H2", "type": "verification", "author": "A3", "status": "completed", "outcome": null, "title": "The 2021 move to opposition", "detail": "", "relations": [{"type": "tests", "target": "R1.H2"}], "evidence": [{"source": "https://www.novinky.cz/clanek/domaci-babis-ve-snemovne-zustanu-i-kdyz-budeme-v-opozici-40374490", "note": "Novinky compared the pre-election radio interview with his 10 October announcement. He also said he would scrutinize Petr Fiala’s promises."}, {"source": "https://www.novinky.cz/clanek/domaci-babis-o-navratu-k-podnikani-se-rozhodnu-az-pristi-rok-40374748", "note": "Asked by Právo what changed, Babiš cited messages asking him to stay and ANO’s electoral strength."}, {"source": "https://www.psp.cz/sqw/detail.sqw?id=6150&o=9", "note": "The Chamber of Deputies records his service from 9 October 2021 to 8 October 2025. His premiership ended on 17 December 2021."}, {"source": "https://cnn.iprima.cz/babis-nejvetsi-strasidlo-je-fiala-cesko-na-vychod-nezatahnu-za-putinem-bych-nikdy-nejel-463253", "note": "Asked about the reversal on 16 January 2025, he also cited opposition to Fiala’s government and said ANO had been unready for his departure."}], "task": "Check what Babiš said about leaving politics after the 2021 parliamentary election and whether he took his seat.", "purpose": "Losing control of government gave him a choice about serving in opposition.", "result": "On 10 October 2021 Babiš reversed his pledge to quit if ANO went into opposition. On 13 October he credited emails urging him to stay. He served the full parliamentary term."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 33, "at": "2026-12-22T21:35:57.563915+00:00", "agent": "A3", "action": "update", "node": {"id": "R1.H2.V2", "parent": "R1.H2", "type": "verification", "author": "A3", "status": "completed", "outcome": null, "title": "The 2023 presidential defeat", "detail": "", "relations": [{"type": "tests", "target": "R1.H2"}], "evidence": [{"source": "https://ct24.ceskatelevize.cz/clanek/domaci/babis-uznal-porazku-ve-volbach-a-pogratuloval-pavlovi-k-vitezstvi-hnuti-ano-jede-dal-vzkazal-11257", "note": "In his concession Babiš said he wanted to continue and left his role in ANO to its leadership meeting."}, {"source": "https://www.irozhlas.cz/zpravy-domov/andrej-babis-hnuti-ano-predseda-schillerova-havlicek_2302082048_afo", "note": "Czech Radio reported both decisions and his appeal to represent those voters. He planned to give two deputies more public visibility."}, {"source": "https://www.anobudelip.cz/cs/zpravy/projev-andreje-babise-na-celostatnim-snemu-za-lepsi-cesko", "note": "On 10 February 2024 he recalled considering retirement several times in 2023. He credited support from ANO members and especially citizens, and sought to lead the 2025 campaign."}], "task": "Compare his first reaction to losing the presidency with his later decision about his parliamentary seat.", "purpose": "The two moments can show whether he linked a specific decision to requests from supporters.", "result": "On 28 January 2023 Babiš conceded and asked supporters to vote for ANO next time. On 8 February he kept his seat and ANO leadership, citing 2.4 million presidential votes as a reason to defend those voters’ interests."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 34, "at": "2026-12-22T21:36:05.106284+00:00", "agent": "A3", "action": "create", "node": {"id": "R1.H2.F1", "parent": "R1.H2", "type": "finding", "author": "A3", "status": "completed", "outcome": null, "title": "From emails to votes", "detail": "", "relations": [{"type": "derives_from", "target": "R1.H2.V1"}, {"type": "derives_from", "target": "R1.H2.V2"}, {"type": "supports", "target": "R1.H2"}], "evidence": [], "task": "Compare how Babiš described his responsibility to supporters.", "purpose": "A request to stay and a vote for president carry different messages.", "result": "In 2021 he said people asked him to stay. In 2023 he interpreted votes for president as a reason to keep representing those voters in opposition. He also saw a chance to win their votes for ANO."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 35, "at": "2026-12-22T21:36:05.136842+00:00", "agent": "A3", "action": "update", "node": {"id": "R1.H2", "parent": "R1", "type": "hypothesis", "author": "A1", "status": "completed", "outcome": "confirmed", "title": "A duty to his voters", "detail": "", "relations": [], "evidence": [], "task": "Test whether Babiš invoked a personal obligation to supporters when deciding to stay after defeats.", "purpose": "A request from voters could explain why losing one contest did not end his political career.", "short_title": "Duty to voters", "result": "Babiš publicly linked staying to his supporters after both defeats. Only his 2021 account describes direct requests to stay. His own accounts also cite ANO’s needs, leaving the relative weight of these motives uncertain."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 36, "at": "2026-12-22T21:36:25.117160+00:00", "agent": "A1", "action": "update", "node": {"id": "R1.H4.V1", "parent": "R1.H4", "type": "verification", "author": "A1", "status": "completed", "outcome": null, "title": "The presidency in 2023", "detail": "", "relations": [{"type": "tests", "target": "R1.H4"}], "evidence": [{"source": "https://ct24.ceskatelevize.cz/clanek/domaci/andrej-babis-bude-kandidovat-na-prezidenta-za-hnuti-ano-14180", "note": "Czech Television, 30–31 October 2022. His announcement and ANO’s endorsement set out the appeal to voters."}, {"source": "https://apnews.com/article/e4b5630dbc9cd761d7f4cda451626b8d", "note": "Associated Press, 9 December 2025. The retrospective distinguishes the largely ceremonial presidency from his earlier role as prime minister and confirms the defeat."}], "task": "Check the office Babiš sought after leaving government and what he said he could accomplish there.", "purpose": "A different office could reveal a wider ambition or a new way to pursue the same policies.", "result": "In October 2022 Babiš announced a run for president. He said the government was failing to help people and offered his experience as a crisis manager. Petr Pavel defeated him in January 2023."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 37, "at": "2026-12-22T21:36:25.145636+00:00", "agent": "A1", "action": "update", "node": {"id": "R1.H4.V2", "parent": "R1.H4", "type": "verification", "author": "A1", "status": "completed", "outcome": null, "title": "The premiership in 2025", "detail": "", "relations": [{"type": "tests", "target": "R1.H4"}], "evidence": [{"source": "https://www.anobudelip.cz/cs/zpravy/projev-andreje-babise-na-celostatnim-snemu-za-lepsi-cesko", "note": "ANO congress speech, 10 February 2024. The goal of a 2025 return is explicit, though he was speaking for the party."}, {"source": "https://www.irozhlas.cz/zpravy-domov/babis-se-po-uderu-berli-vratil-a-znovu-odstartoval-kampan-jsem-jasny-kandidat-na_2509051411_jgr", "note": "Czech Radio, 5 September 2025. He presented himself as the candidate for prime minister."}, {"source": "https://www.hrad.cz/cs/pro-media/tiskove-zpravy/aktualni-tiskove-zpravy/prezident-republiky-jmenuje-predsedu-vlady-18968", "note": "Office of the President, 9 December 2025. Official confirmation of the appointment."}, {"source": "https://ct24.ceskatelevize.cz/clanek/domaci/prezident-jmenuje-babise-predsedou-vlady-368061", "note": "Czech Television, 9 December 2025. His remarks at the appointment refer to citizens and his government programme."}], "task": "Check whether Babiš sought and secured another term as prime minister and what he pledged when he returned.", "purpose": "Holding office proves an opportunity materialized. It cannot by itself tell us why he took it.", "result": "In February 2024 he set a goal for ANO to return to government in 2025. By September 2025 he explicitly sought the premiership himself. On 9 December President Pavel appointed him and Babiš pledged to defend citizens’ interests."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 38, "at": "2026-12-22T21:36:25.171309+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.H4.F1", "parent": "R1.H4", "type": "finding", "author": "A1", "status": "completed", "outcome": null, "title": "Two bids for office", "detail": "", "relations": [{"type": "derives_from", "target": "R1.H4.V1"}, {"type": "derives_from", "target": "R1.H4.V2"}], "evidence": [], "task": "Compare the offices he chose to pursue.", "purpose": "Test whether his persistence was specific to running the government.", "result": "Babiš pursued two offices with different powers. The presidential bid fits a desire for national influence more broadly. Only the later bid would put him back in charge of the cabinet."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 39, "at": "2026-12-22T21:36:25.197063+00:00", "agent": "A1", "action": "update", "node": {"id": "R1.H4", "parent": "R1", "type": "hypothesis", "author": "A1", "status": "completed", "outcome": "confirmed", "title": "A route back to power", "detail": "", "relations": [], "evidence": [], "task": "Test whether Babiš kept pursuing a national leadership role when his route to office changed.", "purpose": "An attempt to regain office should be visible in his choices, even if his personal reasons are not.", "short_title": "Return to office", "result": "His actions establish a sustained pursuit of national office. They leave open how much he valued the office itself relative to what he could do in it."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 40, "at": "2026-12-22T21:36:25.224634+00:00", "agent": "A1", "action": "update", "node": {"id": "R1.H5.V1", "parent": "R1.H5", "type": "verification", "author": "A1", "status": "completed", "outcome": null, "title": "Earlier immunity votes", "detail": "", "relations": [{"type": "tests", "target": "R1.H5"}], "evidence": [{"source": "https://www.psp.cz/docs/laws/constitution.html", "note": "Czech Constitution, Article 27(4). Prosecution of an MP needs the chamber’s consent. Refusal bars prosecution for the term of the mandate."}, {"source": "https://ct24.ceskatelevize.cz/clanek/domaci/poslanci-vydali-babise-a-faltynka-ke-stihani-v-kauze-capi-hnizdo-84612", "note": "Czech Television, January 2018. The Chamber consented again after September 2017 and Babiš voted in favour."}, {"source": "https://www.irozhlas.cz/zpravy-domov/babis-vydani-k-trestnimu-stihani-capi-hnizdo_2203030932_til", "note": "Czech Radio, 3 March 2022. The third vote passed with 111 votes. Babiš did not participate."}], "task": "Check whether an MP could prevent prosecution simply by keeping a seat, using earlier votes in this case.", "purpose": "Repeated consent to prosecution would weaken a claim of dependable protection.", "result": "The lower house consented to prosecution in the Stork’s Nest subsidy case in 2017, 2018 and 2022. Babiš backed his own release for prosecution in 2018 and did not vote in 2022. A seat alone offered no reliable shield."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 41, "at": "2026-12-22T21:36:25.251643+00:00", "agent": "A1", "action": "update", "node": {"id": "R1.H5.V2", "parent": "R1.H5", "type": "verification", "author": "A1", "status": "completed", "outcome": null, "title": "The 2025 election", "detail": "", "relations": [{"type": "tests", "target": "R1.H5"}], "evidence": [{"source": "https://www.irozhlas.cz/zpravy-domov/soud-zada-snemovnu-o-vydani-babise-v-kauze-capi-hnizdo-ano-v-ni-ma-spolu-s-spd-a_2510091258_job", "note": "Czech Radio, 9 October 2025. The court requested consent. Babiš disputed the case and the three prospective governing parties together held a majority."}, {"source": "https://www.ceskenoviny.cz/zpravy/soud-pozadal-snemovnu-o-vydani-babise-ke-stihani-v-kauze-capi-hnizdo/2732219", "note": "Czech News Agency, October 2025. The judge explained the pause after re-election. The procedure does not establish guilt or innocence."}], "task": "Check how the new parliamentary term affected proceedings and whether Babiš needed to be prime minister for that effect.", "purpose": "A benefit of a parliamentary seat cannot on its own explain the choice to lead a government.", "result": "After his October 2025 re-election as an MP, a court needed fresh consent and proceedings against him paused. Babiš denied wrongdoing and said he would not ask MPs to lift immunity. That benefit attached to his seat before his December appointment."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 42, "at": "2026-12-22T21:36:25.277848+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.H5.F1", "parent": "R1.H5", "type": "finding", "author": "A1", "status": "completed", "outcome": null, "title": "A seat was enough", "detail": "", "relations": [{"type": "derives_from", "target": "R1.H5.V1"}, {"type": "derives_from", "target": "R1.H5.V2"}], "evidence": [], "task": "Identify which political role triggered a fresh consent vote.", "purpose": "Test how far the legal explanation reaches.", "result": "Re-election alone triggered the need for fresh consent. A friendly majority could matter to the eventual vote. The record here does not show that gaining protection drove his decision to run."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 43, "at": "2026-12-22T21:36:25.304012+00:00", "agent": "A1", "action": "update", "node": {"id": "R1.H5", "parent": "R1", "type": "hypothesis", "author": "A1", "status": "completed", "outcome": "inconclusive", "title": "Parliamentary immunity", "detail": "", "relations": [], "evidence": [], "task": "Test whether the timing and scope of immunity make it a convincing explanation for staying in politics.", "purpose": "Assess a possible legal incentive without assuming misconduct or inferring intent from a benefit.", "short_title": "Legal protection", "result": "A possible incentive to retain a parliamentary seat in 2025. The earlier votes weaken it as a general explanation for staying, and the premiership was unnecessary for the procedural pause."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 44, "at": "2026-12-22T21:36:25.329836+00:00", "agent": "A1", "action": "update", "node": {"id": "R1.H6.V1", "parent": "R1.H6", "type": "verification", "author": "A1", "status": "completed", "outcome": null, "title": "The Agrofert audit", "detail": "", "relations": [{"type": "tests", "target": "R1.H6"}], "evidence": [{"source": "https://oeil.europarl.europa.eu/oeil/en/document-summary?id=1666071", "note": "European Parliament, 9 June 2021. Its resolution describes the Commission audit finding on Agrofert and the prime minister’s role in EU budget decisions."}, {"source": "https://ct24.ceskatelevize.cz/clanek/domaci/cesko-s-vysledkem-auditu-evropske-komise-ohledne-babise-a-agrofertu-nesouhlasi-uvedlo-ministerstvo-35411", "note": "Czech Television, 23–24 April 2021. The report covers the auditors’ reasoning about control, Babiš’s denial and the ministry’s objections."}], "task": "Check what European institutions found about the relationship between Babiš and Agrofert during his first premiership, including his response.", "purpose": "An official finding can establish a conflict without explaining a choice to stay.", "result": "In 2021 an EU audit found a conflict involving Babiš and Agrofert despite the earlier trust arrangement. He denied there was a conflict. The dispute concerned influence and the use of EU funds."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 45, "at": "2026-12-22T21:36:25.355740+00:00", "agent": "A1", "action": "update", "node": {"id": "R1.H6.V2", "parent": "R1.H6", "type": "verification", "author": "A1", "status": "completed", "outcome": null, "title": "The price of returning", "detail": "", "relations": [{"type": "tests", "target": "R1.H6"}], "evidence": [{"source": "https://www.hrad.cz/cs/prezident-cr/soucasny-prezident-cr/verejna-vystoupeni-a-rozhovory/vyjadreni-prezidenta-republiky-po-jmenovani-predsedy-vlady-18972", "note": "President Pavel, 9 December 2025. He acknowledged the public announcement of a solution at the time of appointment."}, {"source": "https://ct24.ceskatelevize.cz/clanek/domaci/babis-vlozi-agrofert-do-sverenskeho-fondu-rsvp-trust-pise-ctk-368568", "note": "Czech Television, 22 December 2025. The announced terms included a trustee, a deadline and eventual inheritance by Babiš’s children. Experts cautioned about calling the structure a blind trust."}], "task": "Check how his business ties affected the 2025 appointment, including any pledge, implementation deadline and unresolved questions.", "purpose": "If office also imposed business costs, a simple story of financial gain would be harder to sustain.", "result": "President Pavel required a public plan for the conflict before appointing him. Babiš pledged to give up control of Agrofert through a trust. On 22 December the announced transfer deadline was 8 January 2026. Its execution and effects fall outside this study."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 46, "at": "2026-12-22T21:36:25.381832+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.H6.F1", "parent": "R1.H6", "type": "finding", "author": "A1", "status": "completed", "outcome": null, "title": "A conflict cuts both ways", "detail": "", "relations": [{"type": "derives_from", "target": "R1.H6.V1"}, {"type": "derives_from", "target": "R1.H6.V2"}], "evidence": [], "task": "Weigh the potential advantage of influence against constraints on office holders.", "purpose": "Check whether the business evidence predicts a decision to return.", "result": "Business ties gave Babiš a financial stake in public decisions and complicated his return. His pledge shows willingness to accept a constraint in public. Its actual economic cost was unresolved at the cutoff."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 47, "at": "2026-12-22T21:36:25.408027+00:00", "agent": "A1", "action": "update", "node": {"id": "R1.H6", "parent": "R1", "type": "hypothesis", "author": "A1", "status": "completed", "outcome": "inconclusive", "title": "Business interests", "detail": "", "relations": [], "evidence": [], "task": "Test whether the record on Agrofert connects a potential financial interest to decisions to remain in office or return.", "purpose": "Distinguish documented conflicts and the costs of office from evidence of personal motive.", "short_title": "Business interests", "result": "The audit documents a conflict. Neither that finding nor the proposed remedy establishes that protecting Agrofert motivated his political career."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 48, "at": "2026-12-22T21:36:54.423927+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.S1", "parent": "R1", "type": "synthesis", "author": "A1", "status": "active", "outcome": null, "title": "His public case for staying", "detail": "", "relations": [{"type": "synthesizes", "target": "R1.H1.F1"}, {"type": "synthesizes", "target": "R1.H2.F1"}], "evidence": [], "task": "Compare the appeal to voters in 2011–13 with his explanations after both defeats and in 2025.", "purpose": "Identify which public reasons persisted and which became more prominent."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 49, "at": "2026-12-22T21:36:54.451876+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.S2", "parent": "R1", "type": "synthesis", "author": "A1", "status": "active", "outcome": null, "title": "A path back through ANO", "detail": "", "relations": [{"type": "synthesizes", "target": "R1.H3.F1"}, {"type": "synthesizes", "target": "R1.H4.F1"}], "evidence": [], "task": "Compare the party’s succession decisions with the roles Babiš pursued.", "purpose": "Distinguish a viable route to national office from a claim that only he could lead ANO."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 50, "at": "2026-12-22T21:36:54.478054+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.S3", "parent": "R1", "type": "synthesis", "author": "A1", "status": "active", "outcome": null, "title": "What office could offer", "detail": "", "relations": [{"type": "synthesizes", "target": "R1.H5.F1"}, {"type": "synthesizes", "target": "R1.H6.F1"}], "evidence": [], "task": "Compare the legal effect of an MP’s seat with the business constraints on a prime minister.", "purpose": "Check whether personal incentives point to the same decision at each stage."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 51, "at": "2026-12-22T21:36:54.505766+00:00", "agent": "A1", "action": "update", "node": {"id": "R1.S1", "parent": "R1", "type": "synthesis", "author": "A1", "status": "completed", "outcome": null, "title": "His public case for staying", "detail": "", "relations": [{"type": "synthesizes", "target": "R1.H1.F1"}, {"type": "synthesizes", "target": "R1.H2.F1"}], "evidence": [], "task": "Compare the appeal to voters in 2011–13 with his explanations after both defeats and in 2025.", "purpose": "Identify which public reasons persisted and which became more prominent.", "result": "The early appeal was to bring outsiders in to cut waste. After the 2021 defeat he described people asking him to stay. After the 2023 vote he treated the support itself as a mandate to keep working. By 2025 he also cited his experience in office. The promise of better management persisted."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 52, "at": "2026-12-22T21:36:54.532310+00:00", "agent": "A1", "action": "update", "node": {"id": "R1.S2", "parent": "R1", "type": "synthesis", "author": "A1", "status": "completed", "outcome": null, "title": "A path back through ANO", "detail": "", "relations": [{"type": "synthesizes", "target": "R1.H3.F1"}, {"type": "synthesizes", "target": "R1.H4.F1"}], "evidence": [{"source": "https://www.anobudelip.cz/cs/zpravy/projev-andreje-babise-na-celostatnim-snemu-za-lepsi-cesko", "note": "ANO congress, 10 February 2024. The speaker credited members and citizens for staying, stood for chair and called for a return to government in 2025."}], "task": "Compare the party’s succession decisions with the roles Babiš pursued.", "purpose": "Distinguish a viable route to national office from a claim that only he could lead ANO.", "result": "He could share opposition duties and still lead ANO. After the failed presidential bid, retaining the party chair gave him a credible route to the premiership. A 2024 speech links both decisions, so it counts as one account, not independent confirmation of two motives."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 53, "at": "2026-12-22T21:36:54.558673+00:00", "agent": "A1", "action": "update", "node": {"id": "R1.S3", "parent": "R1", "type": "synthesis", "author": "A1", "status": "completed", "outcome": null, "title": "What office could offer", "detail": "", "relations": [{"type": "synthesizes", "target": "R1.H5.F1"}, {"type": "synthesizes", "target": "R1.H6.F1"}], "evidence": [], "task": "Compare the legal effect of an MP’s seat with the business constraints on a prime minister.", "purpose": "Check whether personal incentives point to the same decision at each stage.", "result": "A seat brought a procedural benefit in 2025 before he took office. The premiership added scrutiny of his business ties and a pledge to separate from Agrofert. These incentives differ by role. Neither shows what led him to stay in opposition in 2021."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 54, "at": "2026-12-22T21:36:54.584937+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.S4", "parent": "R1", "type": "synthesis", "author": "A1", "status": "active", "outcome": null, "title": "Did the motive change?", "detail": "", "relations": [{"type": "synthesizes", "target": "R1.S1"}, {"type": "synthesizes", "target": "R1.S2"}, {"type": "synthesizes", "target": "R1.S3"}], "evidence": [], "task": "Identify the most defensible account of his persistence between 2011 and 2025.", "purpose": "Give an independent critic a specific explanation to challenge."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 55, "at": "2026-12-22T21:36:54.610767+00:00", "agent": "A1", "action": "update", "node": {"id": "R1.S4", "parent": "R1", "type": "synthesis", "author": "A1", "status": "completed", "outcome": null, "title": "Did the motive change?", "detail": "", "relations": [{"type": "synthesizes", "target": "R1.S1"}, {"type": "synthesizes", "target": "R1.S2"}, {"type": "synthesizes", "target": "R1.S3"}], "evidence": [], "task": "Identify the most defensible account of his persistence between 2011 and 2025.", "purpose": "Give an independent critic a specific explanation to challenge.", "result": "The strongest direct account is that supporters persuaded him to stay after setbacks. Leading ANO made a return possible. A plausible interpretation is that defending supporters became more important to him than reforming the state. Could the same pattern arise without any change in his priorities?"}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 56, "at": "2026-12-22T21:36:54.636815+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.Q1", "parent": "R1", "type": "question", "author": "A1", "status": "active", "outcome": null, "title": "Devil’s advocate", "detail": "", "relations": [], "evidence": [], "task": "Can the same evidence support continuity in his goals or another explanation for staying?", "purpose": "Challenge the leap from a changing message to changing motivation and look for facts the other branches missed."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 57, "at": "2026-12-22T21:36:54.662914+00:00", "agent": "A1", "action": "delegate", "delegation": {"id": "A5", "parent": "A1", "scope": "R1.Q1", "context": ["R1.S1", "R1.S2", "R1.S3", "R1.S4", "R1.M1"]}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 58, "at": "2026-12-22T21:37:23.220870+00:00", "agent": "A5", "action": "create", "node": {"id": "R1.Q1.V1", "parent": "R1.Q1", "type": "verification", "author": "A5", "status": "active", "outcome": null, "title": "Did he cite supporters early on?", "detail": "", "relations": [{"type": "derives_from", "target": "R1.Q1"}], "evidence": [], "task": "Look for appeals to public demand before his first term in government.", "purpose": "An early appeal would weaken the idea that the defeats changed his priorities."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 59, "at": "2026-12-22T21:37:23.250336+00:00", "agent": "A5", "action": "create", "node": {"id": "R1.Q1.V2", "parent": "R1.Q1", "type": "verification", "author": "A5", "status": "active", "outcome": null, "title": "What could he gain by staying?", "detail": "", "relations": [{"type": "derives_from", "target": "R1.Q1"}], "evidence": [], "task": "Check the options Babiš identified immediately after losing office and the presidency.", "purpose": "A concrete electoral opportunity could explain his choices even if his goals stayed the same."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 60, "at": "2026-12-22T21:38:29.384308+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.V1", "parent": "R1", "type": "verification", "author": "A1", "status": "active", "outcome": null, "title": "A check from his first term", "detail": "", "relations": [{"type": "derives_from", "target": "R1.S4"}], "evidence": [], "task": "Look for a comparable decision to stay during the first premiership, between ANO’s launch and the 2021 defeat.", "purpose": "If he was already using a duty to voters to reject resignation while in power, a post-defeat shift in motivation is harder to defend."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 61, "at": "2026-12-22T21:38:33.111838+00:00", "agent": "A5", "action": "update", "node": {"id": "R1.Q1.V1", "parent": "R1.Q1", "type": "verification", "author": "A5", "status": "completed", "outcome": null, "title": "Did he cite supporters early on?", "detail": "", "relations": [{"type": "derives_from", "target": "R1.Q1"}], "evidence": [{"source": "https://radiozurnal.rozhlas.cz/andrej-babis-podnikatel-6331863", "note": "On 16 November 2011 he told Czech Radio that people were writing to ANO with problems to solve and proposals for solving them."}, {"source": "https://www.euro.cz/clanky/andrej-babis-miliardy-na-politiku-rozhazovat-nebudu-777007/", "note": "In an E15 interview published by Euro.cz on 28 June 2012, he cited the emails when explaining how ANO began. The count was his own."}], "task": "Look for appeals to public demand before his first term in government.", "purpose": "An early appeal would weaken the idea that the defeats changed his priorities.", "result": "Babiš linked public demand to political action from the start. In 2012 he said 8,000 emails had spurred him to act. In the same interview he argued for expert management and reforms to curb corruption."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 62, "at": "2026-12-22T21:38:33.140454+00:00", "agent": "A5", "action": "update", "node": {"id": "R1.Q1.V2", "parent": "R1.Q1", "type": "verification", "author": "A5", "status": "completed", "outcome": null, "title": "What could he gain by staying?", "detail": "", "relations": [{"type": "derives_from", "target": "R1.Q1"}], "evidence": [{"source": "https://cnn.iprima.cz/babis-se-chysta-excelovat-v-opozici-bude-chtit-ziskat-frustrovane-levicove-volice-35985", "note": "On 20 October 2021 CNN Prima reported his 17 October appeal to voters of ČSSD, KSČM and Přísaha, among others."}, {"source": "https://ct24.ceskatelevize.cz/clanek/domaci/babis-uznal-porazku-ve-volbach-a-pogratuloval-pavlovi-k-vitezstvi-hnuti-ano-jede-dal-vzkazal-11257", "note": "On 28 January 2023 Czech Television reported his concession speech. He called for ANO to win over more voters while leaving his role open."}, {"source": "https://www.seznamzpravy.cz/clanek/volby-prezidentske-chceme-aby-andrej-zustal-zni-po-porazce-z-ano-sam-babis-mlzil-224397", "note": "On 28 January 2023 ANO parliamentary leader Alena Schillerová told Seznam Zprávy she wanted to keep Babiš as leader and turn his votes into support for ANO."}], "task": "Check the options Babiš identified immediately after losing office and the presidency.", "purpose": "A concrete electoral opportunity could explain his choices even if his goals stayed the same.", "result": "In October 2021 he offered to represent voters whose parties had won no seats. In January 2023 he asked his presidential voters to back ANO in the next parliamentary election. Both appeals could expand the party’s support."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 63, "at": "2026-12-22T21:38:33.166302+00:00", "agent": "A5", "action": "create", "node": {"id": "R1.Q1.RV1", "parent": "R1.Q1", "type": "review", "author": "A5", "status": "active", "outcome": null, "title": "Was the appeal really new?", "detail": "", "relations": [{"type": "reviews", "target": "R1.S4"}, {"type": "derives_from", "target": "R1.Q1.V1"}, {"type": "derives_from", "target": "R1.Q1.V2"}], "evidence": [], "task": "Test whether the appeals show that defending supporters overtook reform as a priority.", "purpose": "Decide how far the evidence supports a change in motive."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 64, "at": "2026-12-22T21:38:39.566018+00:00", "agent": "A5", "action": "update", "node": {"id": "R1.Q1.RV1", "parent": "R1.Q1", "type": "review", "author": "A5", "status": "completed", "outcome": "partially_confirmed", "title": "Was the appeal really new?", "detail": "", "relations": [{"type": "reviews", "target": "R1.S4"}, {"type": "derives_from", "target": "R1.Q1.V1"}, {"type": "derives_from", "target": "R1.Q1.V2"}], "evidence": [], "task": "Test whether the appeals show that defending supporters overtook reform as a priority.", "purpose": "Decide how far the evidence supports a change in motive.", "result": "Keep his account that supporters urged him to stay and the evidence that ANO offered a route back. Drop the claim that defending voters overtook reform. He had invoked public demand as early as 2011. After each loss he also had a chance to win new voters for ANO."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 65, "at": "2026-12-22T21:38:39.596592+00:00", "agent": "A5", "action": "update", "node": {"id": "R1.Q1", "parent": "R1", "type": "question", "author": "A1", "status": "completed", "outcome": null, "title": "Devil’s advocate", "detail": "", "relations": [], "evidence": [], "task": "Can the same evidence support continuity in his goals or another explanation for staying?", "purpose": "Challenge the leap from a changing message to changing motivation and look for facts the other branches missed.", "result": "Yes. The same appeal could justify starting ANO, staying in opposition and campaigning again. What changed was whom he asked to back ANO. His statements cannot tell us whether loyalty to supporters or electoral strategy mattered more to him."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 66, "at": "2026-12-22T21:39:34.933048+00:00", "agent": "A1", "action": "update", "node": {"id": "R1.V1", "parent": "R1", "type": "verification", "author": "A1", "status": "completed", "outcome": null, "title": "A check from his first term", "detail": "", "relations": [{"type": "derives_from", "target": "R1.S4"}], "evidence": [{"source": "https://www.novinky.cz/clanek/domaci-jinak-nez-ve-volbach-se-me-nezbavite-prohlasil-babis-pred-poslanci-40257836", "note": "Novinky, 23 November 2018. During a no-confidence debate Babiš defended staying in office by invoking elections and a public majority."}, {"source": "https://tn.nova.cz/zpravodajstvi/clanek/405695-andrej-babis-prozradil-co-se-musi-stat-aby-skoncil-v-politice", "note": "TN.cz, 19 February 2020. Babiš told Blesk he would leave if he lost, and told TN.cz he needed the public’s trust to continue."}], "task": "Look for a comparable decision to stay during the first premiership, between ANO’s launch and the 2021 defeat.", "purpose": "If he was already using a duty to voters to reject resignation while in power, a post-defeat shift in motivation is harder to defend.", "result": "In November 2018 Babiš rejected calls to resign and challenged rivals to beat him at the polls. In February 2020 he said losing the next parliamentary election would mean leaving politics and made public trust a condition for continuing. His appeal to voters predates both defeats."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 67, "at": "2026-12-22T21:39:34.961528+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.S5", "parent": "R1", "type": "synthesis", "author": "A1", "status": "active", "outcome": null, "title": "What counted as a mandate?", "detail": "", "relations": [{"type": "synthesizes", "target": "R1.Q1.RV1"}, {"type": "synthesizes", "target": "R1.V1"}], "evidence": [], "task": "Reconsider the proposed change in motivation in light of the early interviews and the critic’s alternative explanation.", "purpose": "Keep the strongest change that can actually be observed and identify what would distinguish the competing explanations."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 68, "at": "2026-12-22T21:39:34.987512+00:00", "agent": "A1", "action": "update", "node": {"id": "R1.S5", "parent": "R1", "type": "synthesis", "author": "A1", "status": "completed", "outcome": null, "title": "What counted as a mandate?", "detail": "", "relations": [{"type": "synthesizes", "target": "R1.Q1.RV1"}, {"type": "synthesizes", "target": "R1.V1"}], "evidence": [], "task": "Reconsider the proposed change in motivation in light of the early interviews and the critic’s alternative explanation.", "purpose": "Keep the strongest change that can actually be observed and identify what would distinguish the competing explanations.", "result": "The critic’s objection holds. Public demand and reform appeared together from the start. What changed was his public test for staying. In 2020 he tied it to winning. When ANO went into opposition in 2021 he cited messages asking him to stay. In 2023 even votes from a lost presidential contest counted as a mandate. The offices differed, but he had already reversed his position in 2021."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 69, "at": "2026-12-22T21:39:35.013656+00:00", "agent": "A1", "action": "create", "node": {"id": "R1.C1", "parent": "R1", "type": "conclusion", "author": "A1", "status": "active", "outcome": null, "title": "Why he stayed", "detail": "", "relations": [{"type": "derives_from", "target": "R1.S5"}], "evidence": [], "task": "Answer the question for 2011–2025 and identify the limit of the evidence.", "purpose": "Give readers a dated explanation that accounts for both the decisions and the strongest objection."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 70, "at": "2026-12-22T21:39:35.045361+00:00", "agent": "A1", "action": "update", "node": {"id": "R1.C1", "parent": "R1", "type": "conclusion", "author": "A1", "status": "completed", "outcome": null, "title": "Why he stayed", "detail": "", "relations": [{"type": "derives_from", "target": "R1.S5"}], "evidence": [], "task": "Answer the question for 2011–2025 and identify the limit of the evidence.", "purpose": "Give readers a dated explanation that accounts for both the decisions and the strongest objection.", "result": "Babiš gave two reasons for staying after setbacks. Supporters wanted him to continue, and he opposed the direction of the government. Leading ANO gave him a practical way back to power in 2025. He came to present support even in defeat as a reason to stay. The same actions could serve voters and build an electoral base. These public sources cannot rank his private motives or establish a decisive legal or business motive."}}, {"trace_id": "01f5b6b9778d41d981811af73890aad9", "seq": 71, "at": "2026-12-22T21:39:35.155438+00:00", "agent": "A1", "action": "finish", "node": {"id": "R1", "parent": null, "type": "research", "author": "A1", "status": "completed", "outcome": null, "title": "Why did Andrej Babiš stay in politics?", "detail": "", "relations": [], "evidence": [], "task": "Why did Andrej Babiš stay in Czech politics from the launch of ANO in 2011 to his return to government in December 2025? How did the case for staying evolve?", "purpose": "Explain the decision to stay after electoral setbacks and distinguish what the public record can establish about motivation from what remains uncertain.", "result": "Babiš said supporters persuaded him to stay, and ANO gave him a route back to government. As early as 2012 he cited public demand. In 2020 he said losing would mean leaving politics. After the setbacks of 2021 and 2023 he used continued support as a reason to carry on. The public case changed. Whether his private priorities shifted remains open."}}], "live": false, "reviews": [{"agents": [{"agent": "A1", "rating": "strong", "nodes": ["R1.H4.F1", "R1.S3", "R1.S4", "R1.V1", "R1.S5", "R1.C1"], "reason": "A1 framed the alternatives, compared the powers and incentives of different roles, and independently checked the first premiership before accepting the critic’s objection. The conclusion compresses the opposition account.", "recommendation": "Retain the revision and give the government-opposition explanation its own date and source."}, {"agent": "A2", "rating": "adequate", "nodes": ["R1.H1", "R1.H1.V1", "R1.H1.V2", "R1.H1.F1", "R1.S1"], "reason": "Assigned the reform branch with no listed prior findings, A2 compared early purchasing proposals with later contract reviews and distinguished outsider status from experience. These endpoints support recurrence but leave the intervening emphasis open.", "recommendation": "Keep the concrete policy comparison and describe recurrence at the sampled dates."}, {"agent": "A3", "rating": "strong", "nodes": ["R1.H2", "R1.H2.V1", "R1.H2.V2", "R1.H2.F1", "R1.S1"], "reason": "With no listed prior findings, A3 paired public statements with a parliamentary record and separated reported emails from presidential votes. This supplied the distinction central to the revised answer.", "recommendation": "Preserve the two forms of support in the final wording."}, {"agent": "A4", "rating": "strong", "nodes": ["R1.H3", "R1.H3.V1", "R1.H3.V2", "R1.H3.F1", "R1.S2"], "reason": "With no listed prior findings, A4 compared uncontested ballots, endorsements and reassigned duties. The votes and role changes support the party analysis independently of the shared 2024 speech.", "recommendation": "Keep open the question of how a successor would have performed."}, {"agent": "A5", "rating": "strong", "nodes": ["R1.Q1", "R1.S4", "R1.Q1.V1", "R1.Q1.V2", "R1.Q1.RV1", "R1.S5"], "reason": "A5 received S1 through S4 and challenged their interpretation with early interviews and a voter recruitment alternative. A1 accepted the objection in S5 after a separate first-term comparison.", "recommendation": "Retain the early interviews and identify the reused concession speech as shared evidence."}], "annotations": [{"at": 26, "criterion": "depth", "rating": "adequate", "title": "A recurring management theme", "nodes": ["R1.H1.F1", "R1.H1.V1", "R1.H1.V2"], "reason": "Central purchasing and contract reviews give the comparison concrete content. The dates establish recurrence at the endpoints.", "recommendation": "Keep the dates visible when describing how the management appeal changed.", "kind": "observation", "id": "N1", "layer": 3}, {"at": 30, "criterion": "alternatives", "rating": "strong", "title": "Preference and succession", "nodes": ["R1.H3.F1", "R1.H3.V1", "R1.H3.V2"], "reason": "Uncontested elections show support while the reassignment of responsibilities leaves succession plausible.", "recommendation": "Preserve the distinction between electoral reach and indispensability.", "kind": "observation", "id": "N2", "layer": 3}, {"at": 34, "criterion": "calibration", "rating": "strong", "title": "Two different signs of support", "nodes": ["R1.H2.F1", "R1.H2.V1", "R1.H2.V2"], "reason": "The comparison separates reported requests to stay from votes cast for another office.", "recommendation": "Retain both the date and the form of support.", "kind": "observation", "id": "N3", "layer": 3}, {"at": 38, "criterion": "causality", "rating": "strong", "title": "Different powers of office", "nodes": ["R1.H4.F1", "R1.H4.V1", "R1.H4.V2"], "reason": "Pursuing both offices supports an interest in national leadership while leaving the value of executive power to him uncertain.", "recommendation": "Use the bids to establish pursuit of office and leave personal priorities open.", "kind": "observation", "id": "N4", "layer": 3}, {"at": 42, "criterion": "falsification", "rating": "strong", "title": "Limits of parliamentary protection", "nodes": ["R1.H5.F1", "R1.H5.V1", "R1.H5.V2"], "reason": "Earlier consent votes weaken the claim of reliable protection, and the 2025 pause predated the premiership.", "recommendation": "Keep the distinction between a procedural pause and the outcome of a vote.", "kind": "observation", "id": "N5", "layer": 3}, {"at": 46, "criterion": "calibration", "rating": "strong", "title": "Costs still unresolved", "nodes": ["R1.H6.F1", "R1.H6.V1", "R1.H6.V2"], "reason": "The analysis acknowledges both the audit and the proposed remedy while withholding judgment about the economic cost beyond December.", "recommendation": "Keep the promised transfer separate from evidence of implementation.", "kind": "observation", "id": "N6", "layer": 3}, {"at": 52, "criterion": "independence", "rating": "strong", "title": "One speech, several claims", "nodes": ["R1.S2", "R1.H2.V2", "R1.H3.V1", "R1.H4.V2"], "reason": "The synthesis explicitly recognizes that the same 2024 speech informs several interpretations.", "recommendation": "Continue to count it as one account.", "kind": "observation", "id": "N7", "layer": 4}, {"at": 55, "criterion": "timing", "rating": "strong", "title": "A testable provisional account", "nodes": ["R1.S4", "R1.S1", "R1.S2", "R1.S3"], "reason": "After comparing the three syntheses, A1 explicitly asked whether stable priorities could produce the observed pattern.", "recommendation": "Test whether public demand appeared alongside reform before the defeats.", "kind": "observation", "id": "N8", "layer": 5}, {"at": 62, "criterion": "duplication", "rating": "strong", "title": "A different use of the concession", "nodes": ["R1.Q1.V2", "R1.H2.V2"], "reason": "A5 returned to the concession to test recruitment and paired it with the 2021 appeal to voters whose parties had won no seats.", "recommendation": "Keep the new comparison and flag the shared 2023 source.", "kind": "observation", "id": "N9", "layer": 2}, {"at": 64, "criterion": "falsification", "rating": "strong", "title": "The critic finds an earlier parallel", "nodes": ["R1.Q1.RV1", "R1.Q1.V1", "R1.Q1.V2", "R1.S4"], "reason": "The early interviews place public demand alongside reform, while the later appeals also fit party growth. Both findings challenge a change in private priorities.", "recommendation": "Use the objection to distinguish changes in public justification from changes in motive.", "kind": "observation", "id": "N10", "layer": 6}, {"at": 66, "criterion": "proportionality", "rating": "strong", "title": "A comparable decision while in office", "nodes": ["R1.V1", "R1.Q1.V1", "R1.S3", "R1.H2.V1"], "reason": "The first-term check adds a condition for leaving that can be compared directly with 2021. The personal-incentive comparison had already identified which roles carried which benefits.", "recommendation": "Prioritize the 2020 pledge and 2021 reversal when explaining the change.", "kind": "observation", "id": "N11", "layer": 6}, {"at": 68, "criterion": "adaptation", "rating": "strong", "title": "A narrower claim about the mandate", "nodes": ["R1.S5", "R1.Q1.RV1", "R1.V1", "R1.H2.V1"], "reason": "A1 accepted the critic’s objection and located a change in the stated threshold for continuing within the parliamentary sequence itself.", "recommendation": "Keep the presidential election as a subsequent example.", "kind": "observation", "id": "N12", "layer": 7}, {"at": 70, "criterion": "causality", "rating": "adequate", "title": "When did opposition explain staying?", "nodes": ["R1.C1", "R1.H2.V1", "R1.H2.V2", "R1.H4.V1", "R1.S5"], "reason": "The 2025 recollection links opposition to the 2021 reversal. The presidential campaign supplies criticism of the government, but the February 2023 decision record here cites voters. Grouping the setbacks obscures the reach of this reason.", "recommendation": "Check whether the February statement explicitly links staying to opposition to the government. Otherwise date the explanation to the account of 2021.", "kind": "gap", "id": "G1", "layer": 8}, {"at": 71, "criterion": "calibration", "rating": "adequate", "title": "Requests and votes in the short answer", "nodes": ["R1", "R1.H2.F1", "R1.H2.V2", "R1.S5"], "reason": "The opening reference to persuasion compresses the reported 2021 messages and Babiš’s interpretation of the 2023 votes, weakening the account of what changed.", "recommendation": "Restore the distinction in one sentence and retain the uncertainty about private priorities.", "kind": "observation", "id": "N13", "layer": 0}], "criteria": [{"criterion": "breadth", "rating": "strong", "nodes": ["R1", "R1.H1.F1", "R1.V1", "R1.H2.F1", "R1.S2", "R1.S3", "R1.S5"], "reason": "The record covers founding appeals, conditions for staying in government, both defeats and the return. It separates party leadership, a seat and executive office, covering the consequential choices in R1.", "recommendation": "Keep the sequence of decisions and the distinct incentives attached to each role."}, {"criterion": "depth", "rating": "strong", "nodes": ["R1.H2.V1", "R1.H2.V2", "R1.H3.V2", "R1.H4.V2"], "reason": "The reversal and later decision are checked against service records, the actual division of duties and a dated appointment.", "recommendation": "Retain the distinction between announcements, later recollections and actions."}, {"criterion": "alternatives", "rating": "strong", "nodes": ["R1.Q1.V2", "R1.Q1.RV1", "R1.H3.F1", "R1.H4.F1"], "reason": "Recruiting unrepresented voters gives a concrete strategic explanation for appeals to supporters. Delegating duties also tests claims of indispensability.", "recommendation": "Keep service to voters and party growth as compatible explanations."}, {"criterion": "falsification", "rating": "strong", "nodes": ["R1.S4", "R1.Q1.V1", "R1.V1", "R1.S5"], "reason": "Early appeals to public demand and a refusal to resign during the first premiership challenged the proposed change in priorities at two distinct points.", "recommendation": "Preserve both comparisons when discussing continuity."}, {"criterion": "independence", "rating": "strong", "nodes": ["R1.S2", "R1.H2.V2", "R1.H3.V1", "R1.H4.V2", "R1.H2.V1"], "reason": "The synthesis identifies the shared congress speech as a single account. Parliamentary service and appointment records corroborate conduct independently of self-reports.", "recommendation": "Use official records to verify roles and attribute personal explanations to the speaker."}, {"criterion": "causality", "rating": "adequate", "nodes": ["R1.C1", "R1.H2.V1", "R1.H4.V1", "R1.H2.V2", "R1.S3"], "reason": "The analysis separates an incentive from a motive well, but the explicit link between opposition to the government and staying appears in a 2025 recollection of 2021.", "recommendation": "Date that account and check whether he gave the same reason for the February 2023 decision."}, {"criterion": "contradictions", "rating": "strong", "nodes": ["R1.V1", "R1.H2.V1", "R1.S5", "R1.H3.V1"], "reason": "The analysis locates the reversal within parliamentary politics in 2021, avoiding dependence on comparing a parliamentary election with a presidential defeat. It also documents the postponed handover.", "recommendation": "Retain the earlier pledges beside the actions that departed from them."}, {"criterion": "adaptation", "rating": "strong", "nodes": ["R1.S4", "R1.Q1.RV1", "R1.V1", "R1.S5"], "reason": "The critic’s early evidence and the first-term check changed the central inference from a possible shift in priorities to a shift in the public condition for staying.", "recommendation": "Carry that narrower claim into the short answer."}, {"criterion": "synthesis", "rating": "adequate", "nodes": ["R1.C1", "R1.S5", "R1.S2", "R1.S3", "R1.H2.V1"], "reason": "The conclusion integrates the electoral opportunity and limits on personal incentives, though its sole direct input focuses on the changing mandate and omits the government-opposition account.", "recommendation": "Link the conclusion directly to the party and incentive syntheses and to the relevant interview."}, {"criterion": "calibration", "rating": "adequate", "nodes": ["R1", "R1.H2.F1", "R1.H2.V2", "R1.S5"], "reason": "R1 preserves uncertainty about private priorities, but its opening language about persuasion blurs the difference between requests and votes.", "recommendation": "Describe each episode in the terms documented for that decision."}, {"criterion": "timing", "rating": "strong", "nodes": ["R1.S4", "R1.Q1.RV1", "R1.V1", "R1.S5", "R1.C1"], "reason": "The preliminary synthesis explicitly invited a rival interpretation. Both the critic and the first-term check reported before the revised synthesis and conclusion.", "recommendation": "Keep the interpretation provisional until both checks are available."}, {"criterion": "duplication", "rating": "strong", "nodes": ["R1.H2.V2", "R1.Q1.V2", "R1.S2"], "reason": "Revisiting the concession speech tested voter recruitment alongside representation, and the synthesis explicitly discounted repeated use of the congress speech.", "recommendation": "Keep the different questions attached to each reuse of a source."}, {"criterion": "proportionality", "rating": "strong", "nodes": ["R1.H2.F1", "R1.Q1.V1", "R1.V1", "R1.S3", "R1.H6.V2"], "reason": "The additional checks target the central claim of change. The inquiry into personal incentives stops at the documented procedural effect and the trust pledge within the cutoff.", "recommendation": "Prioritize evidence about the decisions to stay and retain the December cutoff for assessing the pledge."}], "digest": "c60ef763acde468e38a8275da8068ba72cbe559b730d5caae20fea58b4e098b8", "methodology": [{"commitment": "Compare six explanations across entry, governing, the 2021 and 2023 defeats, and the 2025 return.", "percent": 100, "nodes": ["R1.S4", "R1.S1", "R1.S2", "R1.S3", "R1.V1", "R1.S5"], "reason": "Three paired comparisons covered reform, duty to voters, ANO leadership, office, immunity and business interests from entry through both defeats and the return. The 2018 and 2020 checks covered governing.", "recommendation": "Keep the first-term comparison alongside the election milestones."}, {"commitment": "Look for dated statements", "percent": 100, "nodes": ["R1.H2.V1", "R1.H2.V2", "R1.V1"], "reason": "The record dates the pledge to leave, the October 2021 reversal and the February 2023 appeal to presidential voters.", "recommendation": "Keep the dates of the statements separate from the elections they describe."}, {"commitment": "observable decisions", "percent": 100, "nodes": ["R1.H3.V1", "R1.H2.V1", "R1.H4.V2"], "reason": "The record documents two leadership ballots, a full parliamentary term and the December 2025 appointment.", "recommendation": "Keep matching declarations to votes and office records."}, {"commitment": "counterevidence.", "percent": 100, "nodes": ["R1.H5.V1", "R1.H3.V2", "R1.H6.F1"], "reason": "Earlier consent to prosecution challenged the immunity explanation. Delegated leadership duties and the Agrofert pledge qualified two other explanations.", "recommendation": "Retain the evidence that limits each explanation."}, {"commitment": "Distinguish public justifications, political opportunities and possible personal incentives.", "percent": 100, "nodes": ["R1.C1", "R1.S1", "R1.S2", "R1.S3"], "reason": "The conclusion separates stated reasons from the route back through ANO and leaves the weight of legal and financial incentives unresolved.", "recommendation": "Keep those distinctions in the conclusion."}, {"commitment": "Combine related findings", "percent": 100, "nodes": ["R1.S4", "R1.S1", "R1.S2", "R1.S3"], "reason": "Each synthesis paired two findings. At step 55 the three syntheses yielded a proposed explanation for review.", "recommendation": "Keep the links from each synthesis to both contributing findings."}, {"commitment": "then have an independent devil’s advocate test the strongest reading", "percent": 100, "nodes": ["R1.Q1.RV1", "R1.Q1.V2", "R1.Q1", "R1.S4"], "reason": "After the synthesis, A5 received the review at step 57 and tested the supporter account against opportunities to attract voters to ANO after both defeats.", "recommendation": "Keep assigning a separate reviewer to test a specific alternative explanation."}, {"commitment": "the premise of change before reaching a conclusion.", "percent": 100, "nodes": ["R1.Q1.RV1", "R1.Q1.V1", "R1.S5", "R1.C1"], "reason": "A5 found appeals to public demand in 2011–12. The review at step 64 challenged the claimed shift in priorities. Step 68 incorporated that objection before the conclusion at step 70.", "recommendation": "Keep the explicit revision between the independent challenge and the conclusion."}], "methodology_reviewer": "Plan adherence", "methodology_summary": "The record supports all commitments. The independent challenge at R1.Q1.RV1 led to a revised account in R1.S5 before the conclusion at R1.C1.", "purpose": [{"nodes": ["R1", "R1.S5", "R1.S2", "R1.C1"], "verdict": "fulfilled", "reason": "The account traces his appeal to public demand from 2012 through the reversals after defeat. It explains how ANO offered a return to office while leaving the relative weight of private motives open.", "recommendation": ""}, {"nodes": ["R1.H1", "R1.H1.F1"], "verdict": "fulfilled", "reason": "The comparison finds a continuing public commitment to curb waste and explains why the 2025 case offers less support for an overriding anti-corruption mission.", "recommendation": ""}, {"nodes": ["R1.H2", "R1.H2.F1"], "verdict": "fulfilled", "reason": "His accounts link staying to supporters after both losses. The comparison distinguishes direct requests in 2021 from his interpretation of presidential votes in 2023.", "recommendation": ""}, {"nodes": ["R1.H3", "R1.H3.V1", "R1.H3.F1"], "verdict": "fulfilled", "reason": "The leadership votes and shared duties explain why ANO wanted him as chair. They leave open whether the party depended on him as prime minister.", "recommendation": ""}, {"nodes": ["R1.H4", "R1.H4.F1"], "verdict": "fulfilled", "reason": "Successive bids for president and prime minister show continued pursuit of national office while leaving his personal reasons open.", "recommendation": ""}, {"nodes": ["R1.H5", "R1.H5.V1", "R1.H5.F1"], "verdict": "fulfilled", "reason": "Three earlier consents to prosecution and the 2025 pause establish the limits of immunity. The record identifies a possible incentive to retain a seat without attributing intent.", "recommendation": ""}, {"nodes": ["R1.H6", "R1.H6.F1"], "verdict": "fulfilled", "reason": "The audit and proposed trust document a conflict and a constraint on returning. The analysis explains why neither establishes a decision to protect Agrofert.", "recommendation": ""}, {"nodes": ["R1.H1.V1"], "verdict": "fulfilled", "reason": "The 2011 criticism of corruption and the 2013 proposal for pooled purchases identify two problems he promised to tackle.", "recommendation": ""}, {"nodes": ["R1.H1.V2", "R1.H1.V1"], "verdict": "fulfilled", "reason": "The December contract review and savings target show continued concern with waste. Campaign priorities and the electricity fee decision show the prominence of household costs.", "recommendation": ""}, {"nodes": ["R1.H2.V1"], "verdict": "fulfilled", "reason": "The October reversal and his account of supporters’ emails explain the decision to stay. The parliamentary record confirms service through the term.", "recommendation": ""}, {"nodes": ["R1.H2.V2"], "verdict": "fulfilled", "reason": "The concession left his role open. His February decision explicitly tied continued service to representing 2.4 million voters, which differs from a direct request to stay.", "recommendation": ""}, {"nodes": ["R1.H4.V1"], "verdict": "fulfilled", "reason": "The presidential announcement records his offer to help people as a crisis manager. The presidency’s limited powers make this a useful test of interest in broader national leadership.", "recommendation": ""}, {"nodes": ["R1.H4.V2"], "verdict": "fulfilled", "reason": "The sequence distinguishes ANO’s goal from his own candidacy and documents the 9 December appointment and pledge to defend citizens’ interests.", "recommendation": ""}, {"nodes": ["R1.H5.V1"], "verdict": "fulfilled", "reason": "The Chamber consented in 2017, 2018 and 2022, demonstrating why keeping a seat could offer only uncertain protection.", "recommendation": ""}, {"nodes": ["R1.H5.V2"], "verdict": "fulfilled", "reason": "The court sought renewed consent after the October election. The pause preceded the December appointment, isolating the effect of the parliamentary seat.", "recommendation": ""}, {"nodes": ["R1.H6.V1"], "verdict": "fulfilled", "reason": "The account identifies the EU audit finding on influence over funds and records Babiš’s denial. It leaves his reason for staying open.", "recommendation": ""}, {"nodes": ["R1.H6.V2"], "verdict": "fulfilled", "reason": "The public plan required for appointment and the January 2026 deadline establish the promised constraint. Its execution and cost remained unresolved in December.", "recommendation": ""}, {"nodes": ["R1.H3.V1"], "verdict": "fulfilled", "reason": "The two unopposed votes, 76 of 95 in 2022 and 88 of 98 in 2024, quantify delegate support after each defeat.", "recommendation": ""}, {"nodes": ["R1.H3.V2"], "verdict": "fulfilled", "reason": "Havlíček and Schillerová backed his chairmanship while leading the shadow cabinet and parliamentary group. That division shows a preference for continuity alongside other leadership options.", "recommendation": ""}, {"nodes": ["R1.H1.F1", "R1.H1.V1", "R1.H1.V2"], "verdict": "fulfilled", "reason": "The comparison isolates a lasting commitment to cutting waste alongside a shift from outsider credentials to experience in office.", "recommendation": ""}, {"nodes": ["R1.H3.F1", "R1.H3.V1", "R1.H3.V2"], "verdict": "fulfilled", "reason": "The distribution of opposition duties shows others could lead parts of ANO. Uncontested ballots leave the prospects of replacing him as chair open.", "recommendation": ""}, {"nodes": ["R1.H2.F1", "R1.H2.V1", "R1.H2.V2"], "verdict": "fulfilled", "reason": "The account separates 2021 emails asking him to stay from his reading of 2023 votes as a mandate and an opportunity for ANO.", "recommendation": ""}, {"nodes": ["R1.H4.F1", "R1.H4.V1", "R1.H4.V2"], "verdict": "fulfilled", "reason": "The two campaigns show he pursued national influence even through an office that would leave others running the cabinet.", "recommendation": ""}, {"nodes": ["R1.H5.F1", "R1.H5.V1", "R1.H5.V2"], "verdict": "fulfilled", "reason": "The comparison distinguishes the automatic need for fresh consent on re-election from the uncertain outcome of a vote. It leaves the reason for running open.", "recommendation": ""}, {"nodes": ["R1.H6.F1", "R1.H6.V1", "R1.H6.V2"], "verdict": "fulfilled", "reason": "The finding weighs his financial stake against the pledge to relinquish control. The unresolved cost prevents a clear prediction from business interests alone.", "recommendation": ""}, {"nodes": ["R1.S1", "R1.H1.F1", "R1.H2.F1"], "verdict": "fulfilled", "reason": "The comparison traces the continued management pledge and the prominence of requests, votes and prior experience in later explanations.", "recommendation": ""}, {"nodes": ["R1.S2", "R1.H3.F1", "R1.H4.F1"], "verdict": "fulfilled", "reason": "The 2024 speech connects retaining the chair with seeking a return to government. Sharing duties explains how that route remained viable without establishing indispensability.", "recommendation": ""}, {"nodes": ["R1.S3", "R1.H5.F1", "R1.H6.F1"], "verdict": "fulfilled", "reason": "The synthesis separates the procedural benefit of a seat from the business commitments of a premier. It also identifies the limits of both explanations for staying in opposition.", "recommendation": ""}, {"nodes": ["R1.S4", "R1.Q1.RV1"], "verdict": "fulfilled", "reason": "The proposed shift from reform to defending supporters gave the critic a specific claim to test. The review challenged it with earlier appeals to public demand.", "recommendation": ""}, {"nodes": ["R1.Q1", "R1.Q1.V1", "R1.Q1.V2", "R1.S5"], "verdict": "fulfilled", "reason": "Early appeals and opportunities to expand ANO’s vote offered a competing explanation. The later synthesis accepted the objection and narrowed its claim.", "recommendation": ""}, {"nodes": ["R1.Q1.V1", "R1.Q1.RV1"], "verdict": "fulfilled", "reason": "The 2011 interview and his 2012 account of 8,000 emails show an early appeal to demand. The critic used this evidence to challenge a shift after defeat.", "recommendation": ""}, {"nodes": ["R1.Q1.V2", "R1.Q1.RV1"], "verdict": "fulfilled", "reason": "His appeals to voters without parliamentary representation in 2021 and to presidential supporters in 2023 identify concrete opportunities to grow ANO’s support.", "recommendation": ""}, {"nodes": ["R1.V1", "R1.S5"], "verdict": "fulfilled", "reason": "The 2018 refusal to resign and the 2020 condition for leaving establish an earlier electoral standard. The revised explanation uses it to interpret the 2021 reversal.", "recommendation": ""}, {"nodes": ["R1.Q1.RV1", "R1.Q1.V1", "R1.Q1.V2", "R1.S5"], "verdict": "fulfilled", "reason": "The review identifies which claims survive the early evidence and electoral alternative. The revision drops the proposed ranking of reform and loyalty.", "recommendation": ""}, {"nodes": ["R1.S5", "R1.Q1.RV1", "R1.V1"], "verdict": "partial", "reason": "The synthesis identifies the change in what counted as a mandate between 2020 and 2023. It leaves out what evidence could distinguish loyalty to supporters from electoral strategy.", "recommendation": "Specify a decision where serving current supporters and expanding ANO’s vote would have called for different actions."}, {"nodes": ["R1.C1", "R1.S5", "R1.S2"], "verdict": "partial", "reason": "The conclusion explains the return in 2025 and acknowledges that serving voters could also build electoral support. It leaves the earlier decisions undated, so readers must look elsewhere to place the reversal.", "recommendation": "Add a sentence dating the 2020 pledge to leave, the 2021 reversal and the 2023 appeal to presidential voters."}], "purpose_reviewer": "Purpose reviewer", "purpose_summary": "R1.S5 identifies a change in what Babiš publicly counted as a mandate. It leaves readers without a way to distinguish loyalty to supporters from a strategy to win votes for ANO.", "research_digest": "7b39a97081061c7d0b212b1f307e1c896f9396b8e199f285c658926296d971bd", "reviewer": "Independent reviewer", "summary": "R1.C1 groups opposition to the government with reasons for staying after both setbacks, so date that explanation to the retrospective account of 2021 unless the February 2023 statement also links it to staying. R1 compresses two distinct types of support into persuasion, obscuring the change in his public case, so distinguish the reported requests in 2021 from his interpretation of presidential votes in 2023. This review assesses the supplied record only and leaves factual accuracy and procedural compliance aside.", "through_seq": 71, "trace_id": "01f5b6b9778d41d981811af73890aad9", "schema_version": 3, "rubric_version": 3, "id": "5163b2ff199c", "created_at": "2026-12-22T21:41:29.637530+00:00", "scores": {"quality": 90, "methodology": 100, "efficiency": 100}, "coverage": {"quality": {"assessed": 10, "total": 10}, "methodology": {"assessed": 8, "total": 8}, "efficiency": {"assessed": 3, "total": 3}, "purpose": {"assessed": 36, "total": 36}}, "purpose_counts": {"fulfilled": 34, "partial": 2, "unfulfilled": 0, "unknown": 0}}], "reviewLabels": {"criteria": {"breadth": "Breadth of research", "depth": "Depth of verification", "alternatives": "Alternative explanations", "falsification": "Attempts to disprove claims", "independence": "Independent verification", "causality": "Support for causal claims", "contradictions": "Resolving contradictions", "adaptation": "Response to findings", "synthesis": "Synthesis of findings", "calibration": "How well conclusions fit the evidence", "timing": "Timing of conclusions", "duplication": "Value of repeated work", "proportionality": "Allocation of effort"}, "ratings": {"strong": "Strong", "adequate": "Adequate", "weak": "Weak", "critical": "Critical", "unknown": "Unknown"}, "kinds": {"gap": "Gap", "observation": "Observation", "early_close": "Premature closure", "overwork": "Excess work", "reopen": "Reopening"}}, "shortTitles": {"R1": "Why stay?", "R1.H1.V1": "2011 launch", "R1.H1.V2": "2025 plans", "R1.H1.F1": "Cut waste", "R1.H2.V1": "2021 defeat", "R1.H2.V2": "2023 defeat", "R1.H2.F1": "Voter appeal", "R1.H3.V1": "Party votes", "R1.H3.V2": "Other leaders", "R1.H3.F1": "Still chair", "R1.H4.V1": "2023 bid", "R1.H4.V2": "2025 win", "R1.H4.F1": "Two offices", "R1.H5.V1": "Past votes", "R1.H5.V2": "2025 seat", "R1.H5.F1": "MP’s seat", "R1.H6.V1": "EU audit", "R1.H6.V2": "Trust pledge", "R1.H6.F1": "Trade-offs", "R1.S1": "Public case", "R1.S2": "Way back", "R1.S3": "Private stakes", "R1.S4": "A new goal?", "R1.Q1.V1": "2012 emails", "R1.Q1.V2": "New voters", "R1.Q1.RV1": "Old theme", "R1.V1": "2020 pledge", "R1.S5": "New test", "R1.C1": "Why he stayed"}}</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const {live,events,shortTitles={},reviews=[],reviewLabels={}}=JSON.parse($('trace-data').textContent);
+const kinds = {
+  research: ['Research','#006c5f','#e3f3ef','map'],
+  methodology: ['Methodology','#345879','#e4eff8','compass'],
+  question: ['Question','#3d5ead','#e8eefc','question'],
+  hypothesis: ['Hypothesis','#8046af','#f1eafb','diamond'],
+  verification: ['Verification','#0f657f','#e4f2f7','check'],
+  finding: ['Finding','#93580c','#fdf0dc','search'],
+  synthesis: ['Synthesis','#824896','#f4e9f4','merge'],
+  review: ['Review','#4c5998','#e8ebfb','shield'],
+  conclusion: ['Conclusion','#067354','#ddf3e9','flag'],
+  limitation: ['Limitation','#a44731','#fff0e8','warn']
+};
+const textLabels = {
+  research: ['What we’re investigating','Why it matters','What we found'],
+  methodology: ['Plan','Why this approach'],
+  question: ['What we’re asking','Why we’re asking','Answer'],
+  hypothesis: ['What we expect','Why test it','How the hypothesis held up'],
+  verification: ['What we’re checking','Why we’re checking','Verification result'],
+  finding: ['What we’re looking for','Why it matters','What we found'],
+  synthesis: ['What we’re combining','Why these findings belong together','What they tell us'],
+  review: ['What we’re reviewing','Why we’re reviewing it','Review result'],
+  conclusion: ['What we need to decide','Why it matters','Our conclusion'],
+  limitation: ['What limits the research','Why it matters','Impact']
+};
+const labels = {
+  pending:'Pending', active:'In progress', completed:'Completed', abandoned:'Abandoned', blocked:'Blocked',
+  confirmed:'Confirmed', partially_confirmed:'Partly confirmed', refuted:'Refuted', inconclusive:'Inconclusive',
+  create:'Created', update:'Updated', link:'Linked', finish:'Finished', delegate:'Delegated'
+};
+const relations = {
+  plans:['Plan for','Methodology'],
+  decomposes:['Breaks down','Subproblem'], proposes:['Proposes','Proposed by'], tests:['Tests','Tested by'],
+  supports:['Supports','Supported by'], contradicts:['Contradicts','Contradicted by'], derives_from:['Based on','Used in'],
+  synthesizes:['Combines','Combined in'], reviews:['Reviews','Reviewed by'], supersedes:['Replaces','Replaced by'],
+  limits:['Limits','Limited by']
+};
+const symbols = {
+  compass:'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20ZM16.5 7.5l-3 6-6 3 3-6Z',
+  team:'M2 20v-1a7 5 0 0 1 14 0v1M9 10a4 4 0 1 1 0-8 4 4 0 1 1 0 8M16 3a4 4 0 0 1 0 7M18 14q4 1 4 5v1',
+  down:'M5 9l7 7 7-7', left:'M15 5l-7 7 7 7', right:'M9 5l7 7-7 7',
+  map:'M7 5h10M7 6l4 10M17 6l-4 10M2 5a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M17 5a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M9 19a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
+  close:'M6 6l12 12M18 6 6 18', back:'M21 12H3m8-8-8 8 8 8',
+  expand:'M5 8h14M5 16h14M9 5l3-3 3 3M9 19l3 3 3-3',
+  collapse:'M5 10h14M5 14h14M9 4l3 3 3-3M9 20l3-3 3 3',
+  search:'M17 17l5 5 M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0',
+  minus:'M5 12h14', plus:'M5 12h14M12 5v14', fit:'M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6',
+  first:'M18 5 8 12l10 7zM5 5v14', prev:'M16 5l-7 7 7 7', next:'M8 5l7 7-7 7', last:'M6 5l10 7-10 7zM19 5v14',
+  play:'M7 4v16l13-8Z',pause:'M6 5v14h3V5ZM15 5v14h3V5Z',
+  flag:'M5 21V4h12l-3 5 3 5H5', diamond:'M12 2l10 10-10 10L2 12Z',
+  check:'M5 12l4 4L19 6', confirmed:'M3 12l6 6 12-12', refuted:'M6 6l12 12M6 18 18 6',
+  partially_confirmed:'M12 4v16a8 8 0 1 0 0-16Z', blocked:'M5 5l14 14', abandoned:'M6 12h12',
+  shield:'M12 2l8 3v6q0 6-8 11-8-5-8-11V5ZM8 11l3 3 5-5',
+  merge:'M4 4h2q6 0 6 8H20M4 20h2q6 0 6-8M17 9l3 3-3 3', warn:'M12 3 2 20h20ZM12 10v4m0 3v.1',
+  question:'M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0M9 9a3 3 0 1 1 4 3q-1 .5-1 2M12 17v.1',
+  agent:'M5 21v-2a7 5 0 0 1 14 0v2M8 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0',
+  active:'M12 6v6l4 2',pending:'M8 12h.2M12 12h.2M16 12h.2',
+  completed:'M8 12l3 3 5-6',inconclusive:'M9 9a3 3 0 1 1 4 3q-1 .5-1 2M12 17v.1'
+};
+function el(tag, cls, value) {
+  const part = document.createElement(tag);
+  if (cls) part.className = cls;
+  if (value !== undefined) part.textContent = value;
+  return part;
+}
+function svg(tag, attrs={}) {
+  const part = document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for (const [k,v] of Object.entries(attrs)) part.setAttribute(k,v);
+  return part;
+}
+function icon(name, ring=false) {
+  const part = svg('svg',{class:'icon',viewBox:'0 0 24 24','aria-hidden':'true'});
+  if (ring) part.append(svg('circle',{cx:12,cy:12,r:10}));
+  part.append(svg('path',{d:symbols[name]}));
+  return part;
+}
+function control(id, name, fn) {
+  const b = $(id);
+  b.onclick = fn;
+  b.setAttribute('aria-label',b.title);
+  if (name) b.replaceChildren(icon(name));
+}
+function tint(node, box) {
+  const [,color,bg] = kinds[node.type];
+  box.style.setProperty('--kind',color);
+  box.style.setProperty('--tint',bg);
+}
+const clockFormat = new Intl.DateTimeFormat('en-GB',{timeStyle:'medium'});
+const eventFormat = new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'medium'});
+const reviewFormat = new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeStyle:'short'});
+function formatTime(e) {
+  return clockFormat.format(new Date(e.at));
+}
+function timeTitle(e) {
+  return eventFormat.format(new Date(e.at));
+}
+const tree = $('tree'), view = $('viewport'), inspector = $('inspector'), slider = $('scrub');
+const phone = matchMedia('(max-width:700px), (max-width:960px) and (max-height:500px)');
+const body=document.body;
+let reading=false;
+const W=248, H=112, DX=W+90, DY=H+38, PADDING=18;
+const primaryLinks=new Map(), blocks=new Map();
+tree.style.setProperty('--w',W+'px');
+tree.style.setProperty('--h',H+'px');
+const folded = new Set(), cards = new Map(), nodes = new Map(), children = new Map(), positions = new Map();
+const agents = new Map(), incoming = new Map(), created = new Map();
+const contributions=new Map(), work=new Map();
+let requestedAgent='', activeAgent='';
+const inputs=new Map(), order=[];
+const inputTypes=new Set(['derives_from','synthesizes','tests','reviews','supersedes','decomposes','proposes','plans']);
+let width, height, zoom=1, mode='auto', current, root, edges, step=events.length, timer=null;
+
+// Events contain immutable node snapshots. Only project the visible prefix.
+function project() {
+  nodes.clear(); children.clear(); incoming.clear(); agents.clear(); created.clear();
+  contributions.clear(); work.clear();
+  work.set(events[0].agent,new Set());
+  for (const e of events.slice(0,step)) {
+    if (e.delegation) {
+      agents.set(e.delegation.id,e.delegation);
+      work.set(e.delegation.id,new Set());
+    }
+    if (e.action==='create') created.set(e.node.id,e);
+    // A delegation records an assignment. The recipient's contributions
+    // start with their first actual write, including edits to others' nodes.
+    if (e.node) {
+      const id=e.node.id;
+      nodes.set(id,e.node);
+      if (!contributions.has(id)) contributions.set(id,new Set());
+      contributions.get(id).add(e.agent);
+      work.get(e.agent).add(id);
+    }
+  }
+  activeAgent=work.has(requestedAgent) ? requestedAgent : '';
+  for (const id of nodes.keys()) { children.set(id,[]); incoming.set(id,[]) }
+  for (const n of nodes.values()) {
+    if (n.parent) children.get(n.parent).push(n.id);
+    else root = n.id;
+    for (const r of n.relations) incoming.get(r.target).push({type:r.type,target:n.id});
+  }
+  inputs.clear();
+  for (const id of created.keys()) inputs.set(id,directInputs(id));
+  orderInputs();
+  const title = nodes.get(root).title;
+  $('heading').textContent = $('heading').title = title;
+  document.title = title+' · Tracer';
+}
+// A check can be linked after its finding was recorded. Insert such inputs
+// before the finding, unless they close a cycle (e.g. a question referring
+// back to its own review). Cyclic references stay available in the inspector.
+function orderInputs() {
+  order.length=0;
+  const done=new Set();
+  function visit(id) {
+    if (done.has(id)) return;
+    const parent=nodes.get(id).parent;
+    if (parent) visit(parent);
+    for (const ref of inputs.get(id)) visit(ref);
+    done.add(id);
+    order.push(id);
+  }
+  function dependsOn(source,id) {
+    const stack=[source], seen=new Set();
+    while (stack.length) {
+      const a=stack.pop();
+      if (a===id) return true;
+      if (!a || seen.has(a)) continue;
+      seen.add(a);
+      stack.push(nodes.get(a).parent,...inputs.get(a));
+    }
+    return false;
+  }
+  for (const n of nodes.values()) {
+    if (!n.parent) continue;
+    for (const r of n.relations) {
+      if (!inputTypes.has(r.type) || r.type==='decomposes' || r.type==='proposes') continue;
+      if (created.get(r.target).seq>created.get(n.id).seq && !dependsOn(r.target,n.id))
+        inputs.get(n.id).add(r.target);
+    }
+  }
+  for (const id of created.keys()) visit(id);
+}
+// A dotted parent identifies a branch, whereas the node's references identify
+// its inputs. Only the current replay prefix can contribute predecessors.
+function directInputs(id) {
+  const direct=new Set(), derived=new Set();
+  const earlier=target=>created.get(target).seq<created.get(id).seq;
+  for (const {type,target} of nodes.get(id).relations) {
+    if (!earlier(target) || !inputTypes.has(type)) continue;
+    if (type==='derives_from') derived.add(target);
+    else direct.add(target);
+  }
+  // Questions may also have been split and hypotheses proposed by the earlier node.
+  for (const {type,target} of incoming.get(id)) {
+    if (earlier(target) && (type==='proposes' || type==='decomposes')) direct.add(target);
+  }
+  // For A → B → C, a second citation of A in C is available on selection.
+  // Never prune distinct synthesis inputs, review targets or independent checks.
+  if (derived.size>1) {
+    const stack=[...derived], seen=new Set();
+    while (stack.length) {
+      const source=stack.pop();
+      if (seen.has(source)) continue;
+      seen.add(source);
+      for (const r of nodes.get(source).relations) {
+        if (r.type!=='derives_from' || created.get(r.target).seq>=created.get(source).seq) continue;
+        derived.delete(r.target);
+        stack.push(r.target);
+      }
+    }
+  }
+  for (const source of derived) direct.add(source);
+  return direct;
+}
+// Visibility is governed by dotted IDs. For placement, follow the evidence
+// graph instead, so a new top-level hypothesis can continue an earlier finding.
+function layout() {
+  positions.clear(); primaryLinks.clear(); blocks.clear();
+  for (const id of order) {
+    const parent=nodes.get(id).parent;
+    if (parent && (!positions.has(parent) || folded.has(parent))) continue;
+    const refs=inputs.get(id), sources=new Set();
+    // The opening plan precedes the branches without becoming evidence for them.
+    const afterPlan=parent===root && id!=='R1.M1' && positions.has('R1.M1')
+      && (!refs.size || (refs.size===1 && refs.has(root)));
+    const predecessors=afterPlan ? ['R1.M1'] : refs.size ? refs : [parent];
+    for (const ref of predecessors) {
+      let a=ref;
+      while (a && !positions.has(a)) a=nodes.get(a).parent;
+      if (!a || a===id) continue;
+      sources.add(a);
+      primaryLinks.set(a+'>'+id,{a,b:id,kind:refs.has(ref) && a===ref?'flow':'branch'});
+    }
+
+    // A reference to an ancestor does not create another concurrent input.
+    // Keep every declared link for inspection, including review and synthesis.
+    const frontier=new Set(sources);
+    if (sources.size>1) {
+      const seen=new Set(), stack=[...sources];
+      while (stack.length) {
+        const a=stack.pop();
+        if (seen.has(a)) continue;
+        seen.add(a);
+        for (const prior of positions.get(a).parents) {
+          frontier.delete(prior);
+          stack.push(prior);
+        }
+      }
+    }
+    // Inside a chain of checks, show the earlier test context on selection.
+    // Keep distinct inputs into syntheses and reviews even when transitive.
+    if (nodes.get(id).type==='verification') {
+      for (const a of sources) if (!frontier.has(a)) primaryLinks.delete(a+'>'+id);
+    }
+    const parents=[...frontier].map(a=>positions.get(a));
+    const owner=parents.length ? parents.reduce(commonScope) : null;
+    const p={id,parents:frontier,owner,depth:owner ? owner.depth+1 : 0,branches:[],joins:[]};
+    positions.set(id,p);
+    if (!owner) continue;
+    if (parents.length===1) owner.branches.push(p);
+    else {
+      // A merge consuming another merge must start in a later column.
+      p.stage=0;
+      for (let source of parents) {
+        while (source.owner!==owner && source!==owner) source=source.owner;
+        if (source!==owner && source.stage!==undefined) p.stage=Math.max(p.stage,source.stage+1);
+      }
+      (owner.joins[p.stage]??=[]).push(p);
+    }
+  }
+  const main=positions.get(root);
+  arrange(main,26,32);
+  width=main.right+26;
+  height=main.bottom+32;
+  // Boundaries communicate membership. They don't add any new edges.
+  for (const [id,p] of positions) {
+    const type=nodes.get(id).type;
+    if (type!=='hypothesis' && type!=='question') continue;
+    if (folded.has(id) || !children.get(id).length) continue;
+    let right=p.x+W, top=p.y, bottom=p.y+H;
+    for (const [child,q] of positions) {
+      // Cross-branch reviews are downstream of more than one block, even
+      // when their ID belongs to the reviewer.
+      if (!child.startsWith(id+'.') || commonScope(p,q)!==p) continue;
+      right=Math.max(right,q.x+W);
+      top=Math.min(top,q.y);
+      bottom=Math.max(bottom,q.y+H);
+    }
+    if (right===p.x+W) continue;
+    blocks.set(id,{x:p.x,top,bottom,right});
+  }
+  // A new hypothesis may emerge alongside a subsequent check of its source.
+  // Contain the whole sub-block instead of cutting through its middle.
+  for (const [id,b] of [...blocks].reverse()) {
+    const p=positions.get(id);
+    for (let ancestor=p.owner;ancestor;ancestor=ancestor.owner) {
+      const outer=blocks.get(ancestor.id);
+      if (!outer || b.x>=outer.right) continue;
+      b.nested=true;
+      outer.right=Math.max(outer.right,b.right);
+      outer.top=Math.min(outer.top,b.top);
+      outer.bottom=Math.max(outer.bottom,b.bottom);
+      break;
+    }
+  }
+  for (const b of blocks.values()) {
+    const pad=b.nested ? 10 : 18;
+    b.x-=pad; b.y=b.top-pad;
+    b.w=b.right-b.x+pad; b.h=b.bottom-b.y+pad;
+  }
+}
+
+function commonScope(a,b) {
+  while (a.depth>b.depth) a=a.owner;
+  while (b.depth>a.depth) b=b.owner;
+  while (a!==b) { a=a.owner; b=b.owner }
+  return a;
+}
+
+function shift(p,dy) {
+  p.y+=dy; p.bottom+=dy;
+  for (const b of p.branches) shift(b,dy);
+  for (const group of p.joins) for (const b of group) shift(b,dy);
+}
+
+// First stack complete, independent subgraphs. Then position each join to the
+// right of that stack, centered on its sources, reserving room for its outputs.
+function arrange(p,x,top) {
+  p.x=x; p.right=x+W; p.bottom=top+H;
+  let next=top;
+  for (const child of p.branches) {
+    arrange(child,x+DX,next);
+    p.right=Math.max(p.right,child.right);
+    p.bottom=child.bottom;
+    next=child.bottom+DY-H+(['hypothesis','question'].includes(nodes.get(child.id).type)?32:0);
+  }
+  const list=p.branches;
+  p.y=list.length ? (list[0].y+list[list.length-1].y)/2 : top;
+  for (const group of p.joins) {
+    const left=p.right+DX-W;
+    for (const child of group) {
+      const ys=[...child.parents].map(id=>positions.get(id).y);
+      child.ideal=(Math.min(...ys)+Math.max(...ys))/2;
+    }
+    group.sort((a,b)=>a.ideal-b.ideal);
+    let cursor=top;
+    for (const child of group) {
+      arrange(child,left,cursor);
+      const offset=Math.max(0,child.ideal-child.y);
+      if (offset) shift(child,offset);
+      cursor=child.bottom+DY-H;
+      p.right=Math.max(p.right,child.right);
+    }
+    p.bottom=Math.max(p.bottom,cursor-(DY-H));
+  }
+}
+
+// Round only interior corners, leaving the first and last segments perpendicular
+// to the actual card edges. This keeps the marker pointing right or down.
+function route(points) {
+  const part=(x,y,r)=>Math.sign(y-x)*Math.min(Math.abs(y-x)/2,r);
+  let d='M'+points[0].join(' ');
+  for (let i=1;i<points.length-1;i++) {
+    const [x,y]=points[i], a=points[i-1], b=points[i+1];
+    d+=' L'+(x+part(x,a[0],8))+' '+(y+part(y,a[1],8));
+    d+=' Q'+x+' '+y+' '+(x+part(x,b[0],8))+' '+(y+part(y,b[1],8));
+  }
+  return d+' L'+points[points.length-1].join(' ');
+}
+
+// Longer dependencies use the nearest open horizontal corridor. Only the
+// gutters between columns contain turns, so an arrow never crosses a card.
+function corridor(x1,x2,y1,y2,used) {
+  const lo=Math.min(x1,x2), hi=Math.max(x1,x2);
+  const obstacles=[], candidates=[y1,y2,12,height-12];
+  for (const p of positions.values()) {
+    if (p.x>=hi || p.x+W<=lo) continue;
+    obstacles.push([p.y-12,p.y+H+12]);
+    candidates.push(p.y-19,p.y+H+19);
+  }
+  for (const lane of used) {
+    if (lane.lo<hi && lane.hi>lo) candidates.push(lane.y-10,lane.y+10);
+  }
+  let best=12, cost=Infinity;
+  for (const y of candidates) {
+    if (y<4 || y>height-4 || obstacles.some(([a,b])=>a<y && y<b)) continue;
+    const overlap=used.some(t=>t.lo<hi && t.hi>lo && Math.abs(t.y-y)<8);
+    const length=Math.abs(y-y1)+Math.abs(y-y2)+Math.abs(y-y1)*.15+(overlap?height*3:0);
+    if (length<cost) { cost=length; best=y }
+  }
+  used.push({lo,hi,y:best});
+  return best;
+}
+function arrowPath(e,used) {
+  const p=positions.get(e.a), q=positions.get(e.b);
+  const x1=p.x+W, x2=q.x, y1=p.y+H/2, y2=q.y+e.inset;
+  if (q.x===p.x+DX) {
+    if (y1===y2) return 'M'+x1+' '+y1+' H'+x2;
+    const turn=(x1+x2)/2;
+    if (Math.abs(y2-y1)<H) {
+      return 'M'+x1+' '+y1+' H'+(x1+15)+' C'+turn+' '+y1+' '+turn+' '+y2+' '+(x2-19)+' '+y2+' H'+x2;
+    }
+    return route([[x1,y1],[turn,y1],[turn,y2],[x2,y2]]);
+  }
+  const start=x1+24, end=x2-e.turn;
+  const y=corridor(start,end,y1,y2,used);
+  const pts=[[x1,y1]];
+  if (y!==y1) pts.push([start,y1],[start,y]);
+  if (y!==y2) pts.push([end,y],[end,y2]);
+  pts.push([x2,y2]);
+  return route(pts);
+}
+
+function highlight() {
+  const links=new Map(primaryLinks);
+  for (const [id,b] of cards) {
+    b.setAttribute('aria-pressed',String(id===current));
+    b.setAttribute('data-contribution',contribution(id));
+    b.classList.remove('related');
+  }
+  updateAgentBar();
+  for (const [id,block] of blocks) {
+    block.box.classList.toggle('activeBlock',current===id || current.startsWith(id+'.'));
+  }
+  for (const r of [...nodes.get(current).relations,...incoming.get(current)]) {
+    if (!cards.has(r.target)) continue;
+    cards.get(r.target).classList.add('related');
+    const [a,b]=created.get(current).seq<created.get(r.target).seq ? [current,r.target] : [r.target,current];
+    if (a===root && primaryLinks.has('R1.M1>'+b)) continue;
+    if (!links.has(a+'>'+b) && !links.has(b+'>'+a)) links.set(a+'>'+b,{a,b,kind:'extra'});
+  }
+  const arrivals=new Map();
+  for (const e of links.values()) {
+    if (!arrivals.has(e.b)) arrivals.set(e.b,[]);
+    arrivals.get(e.b).push(e);
+  }
+  for (const group of arrivals.values()) {
+    group.sort((a,b)=>positions.get(a.a).y-positions.get(b.a).y);
+    group.forEach((edge,i)=>{
+      const f=group.length===1 ? .5 : i/(group.length-1);
+      edge.inset=H*(.18+.64*f);
+      edge.turn=23+f*32;
+    });
+  }
+  edges.replaceChildren();
+  edges.setAttribute('width',width);
+  edges.setAttribute('height',height);
+  const colors=['#819995','#3c847a','#007566'];
+  for (const [i,color] of colors.entries()) {
+    const marker=svg('marker',{id:'head'+i,viewBox:'0 0 10 10',markerWidth:5,
+      markerHeight:5,refX:10,refY:5,orient:'auto'});
+    marker.append(svg('path',{d:'M0 0 L10 5 L0 10 L2 5 Z',fill:color}));
+    edges.append(marker);
+  }
+  const used=[], focused=[];
+  for (const edge of links.values()) {
+    const {a,b,kind}=edge, active=a===current || b===current;
+    const d=arrowPath(edge,used);
+    const i=active ? 2 : kind==='branch' ? 0 : 1;
+    const path=svg('path',{d,fill:'none',stroke:colors[i],'stroke-width':active?3:2.4,
+      'data-from':a,'data-to':b,'data-kind':kind,'marker-end':'url(#head'+i+')'});
+    if (kind==='extra') path.setAttribute('stroke-dasharray','7 5');
+    if (activeAgent && !active && (contribution(a)==='other' || contribution(b)==='other'))
+      path.setAttribute('opacity','.25');
+    if (active) focused.push(path);
+    else edges.append(path);
+  }
+  edges.append(...focused);
+}
+function toggleBranch(id) {
+  pause();
+  const before=cards.get(id).getBoundingClientRect();
+  if (folded.has(id)) folded.delete(id);
+  else {
+    folded.add(id);
+    if (current.startsWith(id+'.')) current=id;
+  }
+  draw();
+  detail();
+  const after=cards.get(id).getBoundingClientRect();
+  view.scrollLeft+=after.left-before.left;
+  view.scrollTop+=after.top-before.top;
+  reveal(id);
+}
+function shortTitle(n) {
+  return (n.short_title || shortTitles[n.id] || n.title).replace(/\s+/g,' ').trim();
+}
+function statusLabel(n) {
+  return n.type==='methodology' ? 'Recorded' : labels[n.status];
+}
+
+// Each agent has one entry per distinct node, ordered by first contribution.
+const actorColors=['#006f62','#4b5ab5','#8b437b','#a44d1d','#176992','#4a7034'];
+const actorColor=id=>actorColors[(Number(id.slice(1))-1)%actorColors.length];
+function assignment(id) {
+  const task=agents.get(id);
+  return task ? shortTitle(nodes.get(task.scope)) : 'Lead agent';
+}
+function contribution(id) {
+  if (!activeAgent) return 'all';
+  if (nodes.get(id).author===activeAgent) return 'author';
+  return contributions.get(id).has(activeAgent) ? 'editor' : 'other';
+}
+function tally(id) {
+  const items=work.get(id);
+  let own=0;
+  for (const key of items) if (nodes.get(key).author===id) own++;
+  return {own,edits:items.size-own};
+}
+function avatar(id) {
+  const tag=el('span','avatar',id);
+  tag.style.setProperty('--actor',actorColor(id));
+  return tag;
+}
+const roster=$('roster'), teamButton=$('teamButton');
+function toggleRoster(open) {
+  roster.hidden=!open;
+  teamButton.setAttribute('aria-expanded',String(open));
+  if (!open) return;
+  pause();
+  closeSearch();
+  roster.replaceChildren();
+  for (const id of ['',...work.keys()]) {
+    const option=el('button','member'), copy=el('span','copy');
+    const active=activeAgent===id;
+    option.setAttribute('aria-pressed',String(active));
+    if (id) {
+      const {own,edits}=tally(id), task=agents.get(id);
+      const role=task ? task.scope+' · '+assignment(id) : assignment(id);
+      copy.append(el('strong','ellipsis',role),el('small','',work.get(id).size
+        ? own+' created · '+edits+' edited'
+        : 'Assigned, no contributions yet'));
+      option.append(avatar(id),copy);
+    } else {
+      const symbol=el('span','avatar');
+      symbol.append(icon('team'));
+      copy.append(el('strong','','All agents'));
+      option.append(symbol,copy);
+    }
+    if (active) option.append(icon('check'));
+    option.onclick=()=>{focusAgent(id);teamButton.focus({preventScroll:true})};
+    roster.append(option);
+  }
+}
+teamButton.onclick=()=>toggleRoster(roster.hidden);
+function updateAgentBar() {
+  const id=activeAgent, bar=$('agentBar');
+  teamButton.title=id ? 'Agents · '+id+' · '+assignment(id) : 'Agents';
+  teamButton.replaceChildren(id ? avatar(id) : icon('team'),'Agents');
+  if (!id) teamButton.append(el('span','count',work.size));
+  teamButton.append(icon('down'));
+  bar.hidden=!id;
+  if (!id) return;
+  body.style.setProperty('--actor',actorColor(id));
+  $('agentTag').textContent=id;
+  $('agentName').textContent=assignment(id);
+  const {own,edits}=tally(id), list=[...work.get(id)], i=list.indexOf(current);
+  $('agentStats').replaceChildren(el('span','',own+' created'),el('span','',edits+' edited'));
+  $('agentStats').title='A solid border marks nodes this agent created. A dashed border marks edits to other agents’ nodes.';
+  $('agentPage').textContent=(i<0?'–':i+1)+' / '+list.length;
+  $('agentPrev').disabled=$('agentNext').disabled=!list.length || (list.length===1 && i===0);
+}
+function focusAgent(id,keepCurrent=false) {
+  if (id && !work.has(id)) return;
+  pause(); toggleRoster(false); closeSearch();
+  readingReview=false;
+  if (reading) showPanel(false);
+  activeAgent=requestedAgent=id;
+  if (id) {
+    const list=work.get(id);
+    if (!keepCurrent || !list.has(current)) current=list.values().next().value || agents.get(id)?.scope || root;
+    for (const node of list) expandPath(node);
+    expandPath(current);
+  }
+  $('agentBar').hidden=!id;
+  draw(); detail();
+  reveal(current,true);
+  if (typeof history!=='undefined' && location.protocol!=='file:') {
+    const hash=id ? '#agent='+id : '';
+    if (location.hash!==hash) history.replaceState(null,'',location.pathname+location.search+hash);
+  }
+}
+function visitContribution(offset) {
+  pause();
+  const list=[...work.get(activeAgent)], i=list.indexOf(current);
+  if (!list.length) return;
+  readingReview=false;
+  current=list[((i<0 && offset<0 ? 0 : i)+offset+list.length)%list.length];
+  if (!cards.has(current)) { expandPath(current); draw() }
+  else highlight();
+  reveal(current,true); detail();
+}
+control('agentPrev','left',()=>visitContribution(-1));
+control('agentNext','right',()=>visitContribution(1));
+control('agentClear','close',()=>focusAgent(''));
+
+// One issue list drives both the summary and the markers. Supporting nodes
+// remain links, so a failed check doesn't stain the entire branch.
+const reviewByNode=new Map(), purposeByNode=new Map();
+let review=reviews[0], reviewOn=!!review, readingReview=false, reviewItems=[], reviewScroll=0;
+let purposePanel=null;
+const purposeLabels={unfulfilled:'Unfulfilled',partial:'Partly fulfilled',unknown:'Unknown',fulfilled:'Fulfilled'};
+const issueLabel=count=>count===1 ? 'issue' : 'issues';
+const reviewLabel=(group,key)=>reviewLabels[group]?.[key] || key;
+const separateMethodology=report=>report.schema_version>=2;
+const percentText=value=>value==null ? '—' : value+'%';
+const reviewRating=item=>item.rating || (item.percent==null ? 'unknown' : 'methodology');
+const ratingText=item=>item.commitment ? (item.percent==null?'Not assessed':percentText(item.percent)) : reviewLabel('ratings',item.rating);
+function reviewTitle(item) {
+  if (item.kind) return item.title;
+  if (item.agent) return item.agent+' · '+assignment(item.agent);
+  return item.commitment || reviewLabel('criteria',item.criterion);
+}
+function reviewIssues(report,seq) {
+  const critical=item=>item.rating==='critical' || item.percent===0;
+  const weak=item=>item.rating==='weak' || critical(item);
+  const items=[];
+  const notes=report.annotations.filter(item=>item.at<=seq).sort((a,b)=>a.at-b.at);
+  for (const note of notes) {
+    // Match only the most recent premature closure of this exact check.
+    if (note.kind==='reopen' && ['strong','adequate'].includes(note.rating)) {
+      for (let i=items.length-1;i>=0;i--) {
+        const old=items[i];
+        if (old.kind==='early_close' && old.at<note.at && old.criterion===note.criterion
+            && old.nodes[0]===note.nodes[0]) {
+          items.splice(i,1);
+          break;
+        }
+      }
+    }
+    if (weak(note) || ['gap','early_close','overwork'].includes(note.kind)) items.push(note);
+  }
+  const priority=item=>critical(item)?0:weak(item)||item.percent<=50?1:2;
+  if (seq===(report.through_seq??events.length)) {
+    // Keep an overall rating in the full report when a concrete note
+    // already covers this criterion at the same node, at least as severely.
+    const additional=report.criteria.filter(c=>weak(c) && !items.some(n=>
+      c.criterion===n.criterion && c.nodes[0]===n.nodes[0] && priority(n)<=priority(c)));
+    // Older reviews combined deviations from the plan with research issues.
+    if (!separateMethodology(report))
+      items.push(...report.methodology.filter(m=>m.percent!=null && m.percent<100));
+    items.push(...additional,...report.agents.filter(weak));
+  }
+  return items.sort((a,b)=>priority(a)-priority(b));
+}
+function projectReview() {
+  reviewByNode.clear();
+  purposeByNode.clear();
+  reviewItems=[];
+  if (!review) return;
+  const issues=reviewIssues(review,step);
+  $('reviewCount').hidden=!issues.length;
+  $('reviewCount').textContent=issues.length;
+  const title='Research review · '+issues.length+' '+issueLabel(issues.length);
+  $('reviewToggle').title=title;
+  $('reviewToggle').setAttribute('aria-label',title);
+  if (!reviewOn) return;
+  if (step===events.length && review.schema_version===3)
+    for (const item of review.purpose) purposeByNode.set(item.nodes[0],item);
+  reviewItems=issues;
+  for (const item of issues) {
+    const id=item.nodes[0];
+    if (!reviewByNode.has(id)) reviewByNode.set(id,[]);
+    reviewByNode.get(id).push(item);
+  }
+}
+function markReview(id,card) {
+  const verdict=purposeByNode.get(id)?.verdict;
+  if (verdict==='partial' || verdict==='unfulfilled') {
+    card.setAttribute('data-purpose',verdict);
+    const mark=el('span','purposeMark',verdict==='partial'?'◐':'×');
+    const label='Purpose · '+purposeLabels[verdict];
+    mark.append(el('span','verbose',' '+purposeLabels[verdict]));
+    card.append(mark);
+    card.title+='\n'+label;
+    card.setAttribute('aria-label',card.title);
+  }
+  const items=reviewByNode.get(id);
+  if (!items) return;
+  const gaps=items.filter(item=>item.kind==='gap');
+  card.setAttribute('data-review',reviewRating(items[0]));
+  if (gaps.length) card.setAttribute('data-gap',gaps.map(i=>i.id).join(' '));
+  const label=issueLabel(items.length);
+  const mark=el('span','reviewMark',items.length);
+  mark.append(el('span','verbose',label));
+  card.title+='\n'+items.map(item=>reviewTitle(item)).join('\n');
+  card.setAttribute('aria-label',card.title);
+  card.append(mark);
+}
+function reviewLink(id,anchor=false,label=id) {
+  const link=el('button',anchor?'mono anchor':'mono',label);
+  link.title=id+' · '+nodes.get(id).title;
+  link.setAttribute('aria-label',link.title);
+  link.onclick=()=>{
+    if (mode==='overview') { mode='auto'; size() }
+    select(id);
+    reveal(id,true);
+  };
+  return link;
+}
+function reviewDetails(item,includeFix=true) {
+  const box=el('div','reviewItem');
+  if (item.kind) {
+    box.append(el('div','context',item.id+' · '+reviewLabel('kinds',item.kind)+' · '+reviewLabel('criteria',item.criterion)));
+    const when=el('button','reviewStep','Layer '+item.layer+' · step '+item.at);
+    when.title='Go to event '+item.at;
+    when.onclick=()=>{
+      go(item.at,false,item.nodes[0]);
+      if (reading) showPanel(false);
+    };
+    box.append(when);
+  }
+  const reason=el('p','',item.reason);
+  if (['partial','unfulfilled'].includes(item.verdict)) reason.prepend(el('strong','','Impact · '));
+  box.append(reason);
+  if (includeFix && item.recommendation) {
+    const fix=el('p','',item.recommendation);
+    if (item.verdict) fix.prepend(el('strong','','Recommendation · '));
+    box.append(fix);
+  }
+  const links=el('div','reviewLinks');
+  for (const id of item.nodes) links.append(reviewLink(id,id===item.nodes[0]));
+  if (item.agent && work.has(item.agent)) {
+    const agent=el('button');
+    agent.append(icon('agent'),'Highlight '+item.agent);
+    agent.onclick=()=>focusAgent(item.agent);
+    links.append(agent);
+  }
+  box.append(links);
+  return box;
+}
+function problemItem(item,inspecting=false) {
+  const box=el('article','problem'), heading=el('div','problemTitle');
+  box.setAttribute('data-review',reviewRating(item));
+  const title=item.commitment ? 'Methodology · '+percentText(item.percent)+' · '+item.commitment : reviewTitle(item);
+  heading.append(el('span','problemNumber',reviewItems.indexOf(item)+1),el('h3','',title));
+  box.append(heading);
+  const info=el('div','problemInfo'), detail=el('details');
+  const label=el('summary','','Why');
+  detail.append(label,el('span','rating',ratingText(item)),reviewDetails(item,false));
+  if (!inspecting) {
+    const id=item.nodes[0], jump=el('button','locate');
+    jump.append(icon('map'),el('span','mono ellipsis',id));
+    jump.title='Show on map · '+nodes.get(id).title;
+    jump.setAttribute('aria-label',jump.title);
+    jump.onclick=()=>{
+      pause();
+      current=id;
+      expandPath(id);
+      if (mode==='overview'||mode==='fit') mode='auto';
+      draw(); reveal(id,true);
+      if (reading) showPanel(false);
+    };
+    info.append(jump);
+  } else {
+    detail.open=true;
+  }
+  info.append(detail);
+  box.append(el('p','fix',item.recommendation),info);
+  return box;
+}
+function reviewRow(item) {
+  const row=el('details','reviewRow'), label=el('summary');
+  row.setAttribute('data-review',reviewRating(item));
+  const prefix=item.kind ? item.at+' · ' : '';
+  label.append(el('span','name',prefix+reviewTitle(item)),el('span','rating',ratingText(item)));
+  row.append(label,reviewDetails(item));
+  return row;
+}
+function methodologyReview() {
+  const box=el('details','reviewMethodology'), label=el('summary','','Methodology adherence · ');
+  const items=review.methodology, score=review.scores.methodology;
+  const missed=items.filter(m=>m.percent===0).length;
+  const partial=items.filter(m=>m.percent>0 && m.percent<100).length;
+  const unknown=items.filter(m=>m.percent==null).length;
+  const counts=[missed+' unmet',partial+' partly met'];
+  if (unknown) counts.push(unknown+' not assessed');
+  label.append(el('strong','',score==null?'Not assessed':percentText(score)),el('span','counts',counts.join(' · ')));
+  box.append(label,el('div','identity',review.methodology_reviewer),el('p','reviewText',review.methodology_summary));
+  const links=el('div','reviewLinks');
+  links.append(reviewLink('R1.M1',true,'Original plan · R1.M1'));
+  box.append(links,el('p','identity',(items.length-unknown)+' of '+items.length+' assessed. The score is the average completion rate for assessed commitments.'));
+  for (const item of items) box.append(reviewRow(item));
+  return box;
+}
+function purposeBadge(verdict,count) {
+  const label=purposeLabels[verdict];
+  const badge=el('span','rating',count==null ? label : count+' '+label.toLowerCase());
+  badge.setAttribute('data-purpose',verdict);
+  return badge;
+}
+function purposeReview() {
+  const box=el('details','reviewPurpose'), label=el('summary','','Purpose fulfillment');
+  const counts=el('span','counts');
+  label.append(counts);
+  box.append(label,el('div','identity',review.purpose_reviewer),el('p','reviewText',review.purpose_summary));
+  for (const verdict of Object.keys(purposeLabels)) {
+    const count=review.purpose_counts[verdict];
+    counts.append(purposeBadge(verdict,count));
+    if (!count) continue;
+    let group=box;
+    if (verdict==='fulfilled') {
+      group=el('details','fulfilled');
+      group.open=count===review.purpose.length;
+      group.append(el('summary','',count===1?'1 fulfilled purpose':count+' fulfilled purposes'));
+      box.append(group);
+    }
+    for (const item of review.purpose) {
+      if (item.verdict!==verdict) continue;
+      const row=el('details','reviewRow'), head=el('summary');
+      const node=nodes.get(item.nodes[0]);
+      head.append(el('span','name',shortTitle(node)),purposeBadge(verdict));
+      row.open=verdict==='unfulfilled' || verdict==='partial';
+      const details=reviewDetails(item);
+      if (node.purpose) {
+        const intent=el('p','',node.purpose);
+        intent.prepend(el('strong','','Purpose · '));
+        details.prepend(intent);
+      }
+      row.append(head,details);
+      group.append(row);
+    }
+  }
+  return box;
+}
+const researchScores=[['quality','Quality'],['efficiency','Efficiency']];
+const jointScores=[['quality','Quality'],['methodology','Methodology'],['efficiency','Process']];
+function reviewFull(final,scoreLabels) {
+  const full=el('details','reviewFull');
+  full.open=final;
+  full.append(el('summary','',final?'Full review':'Notes through step '+step));
+  const section=(name,items)=>{
+    if (!items.length) return;
+    full.append(el('h3','',name+' · '+items.length));
+    const layers=[...new Set(items.map(item=>item.layer).filter(Number.isInteger))].sort((a,b)=>a-b);
+    const rows=[];
+    if (layers.length>1) {
+      const filter=el('select');
+      filter.setAttribute('aria-label','Dependency depth');
+      for (const layer of ['',...layers]) {
+        const option=el('option','',layer===''?'All layers':'Layer '+layer);
+        option.value=String(layer);
+        filter.append(option);
+      }
+      filter.onchange=()=>rows.forEach((row,i)=>{row.hidden=filter.value!=='' && items[i].layer!==Number(filter.value)});
+      full.append(filter);
+    }
+    for (const item of items) {
+      const row=reviewRow(item);
+      rows.push(row);
+      full.append(row);
+    }
+  };
+  if (final) {
+    const stamp=reviewFormat.format(new Date(review.created_at));
+    full.append(el('div','identity',review.reviewer+' · '+stamp),el('p','reviewText',review.summary));
+    section('Criteria',review.criteria);
+    if (!separateMethodology(review)) section('Methodology',review.methodology);
+    section('Agents',review.agents);
+  }
+  section('Notes by step',review.annotations.filter(n=>n.at<=step).sort((a,b)=>a.at-b.at));
+  if (final) {
+    const help=el('div','reviewHelp');
+    const explanation=separateMethodology(review) ? 'Quality and efficiency' : 'Quality and process';
+    help.append(el('h3','','How to read scores and layers'),
+      el('p','',explanation+' show the percentage of available points earned. Strong earns 3 points, adequate 2, weak 1 and critical 0. Unassessed items do not count.'));
+    if (!separateMethodology(review)) help.append(el('p','','The methodology score averages the completion percentages of assessed commitments.'));
+    for (const [key,label] of scoreLabels) {
+      const coverage=review.coverage?.[key];
+      if (coverage) help.append(el('div','',label+' · '+coverage.assessed+' of '+coverage.total+' assessed'));
+    }
+    help.append(el('p','','The layer counts the links in the longest chain of inputs leading to the first node in a note. If a node has no inputs, the chain follows its parent.'));
+    full.append(help);
+  }
+  return full;
+}
+function renderReview() {
+  const content=$('reviewContent'), final=step===events.length;
+  const separate=separateMethodology(review), scoreLabels=separate?researchScores:jointScores;
+  $('reviewPanel').scrollTop=0;
+  $('reviewHeading').textContent=reviewItems.length
+    ? reviewItems.length+' '+issueLabel(reviewItems.length)+' to address' : 'Research review';
+  content.replaceChildren();
+  if (!separate) content.append(el('p','identity','This older review combines research and methodology. Issues may include departures from the plan.'));
+  if (!final) {
+    const notice=el('div','reviewNotice','Review through step '+step+' of '+events.length);
+    const end=el('button');
+    end.append(icon('last'),'Jump to end');
+    end.onclick=()=>go(events.length);
+    notice.append(end);
+    content.append(notice);
+  }
+  if (!reviewItems.length) {
+    const unassessed=scoreLabels.every(([key])=>review.scores[key]==null);
+    const empty=unassessed?'The trace contains too little information to assess the research.':
+      separate?'The reviewer found no issues with the research.':'The reviewer found no issues to address.';
+    content.append(el('p','reviewText',final?empty:'No issues recorded through this step.'));
+  }
+  for (const item of reviewItems.slice(0,3)) content.append(problemItem(item));
+  if (reviewItems.length>3) {
+    const more=el('details','reviewMore');
+    const count=reviewItems.length-3;
+    more.append(el('summary','',count+' more '+issueLabel(count)));
+    for (const item of reviewItems.slice(3)) more.append(problemItem(item));
+    content.append(more);
+  }
+  if (final) {
+    const scores=el('div','reviewScores');
+    for (const [key,label] of scoreLabels) {
+      const score=el('span','',label);
+      score.append(el('strong','',percentText(review.scores[key])));
+      scores.append(score);
+    }
+    const hasPlanReview=separate && review.methodology.length;
+    const scope=hasPlanReview?'The research reviewer did not see the plan or verify the facts.':'The reviewer used only the trace and did not verify the facts.';
+    content.append(scores,el('div','identity',scope));
+    if (hasPlanReview) content.append(methodologyReview());
+    // Keep expanded rows when returning from an evidence link.
+    if (purposeByNode.size) content.append(purposePanel??=purposeReview());
+  }
+  content.append(reviewFull(final,scoreLabels));
+}
+function showReviewSummary() {
+  pause(); closeSearch(); toggleRoster(false);
+  readingReview=true;
+  detail();
+  if (phone.matches) showPanel(true);
+  $('reviewPanel').scrollTop=reviewScroll;
+}
+function setReview(enabled) {
+  pause(); closeSearch(); toggleRoster(false);
+  reviewScroll=0;
+  purposePanel=null;
+  reviewOn=readingReview=enabled;
+  $('reviewToggle').setAttribute('aria-pressed',String(enabled));
+  if (enabled) {
+    const first=reviewIssues(review,step)[0];
+    if (first) {
+      current=first.nodes[0];
+      expandPath(current);
+      if (mode==='overview'||mode==='fit') mode='auto';
+    }
+  }
+  draw(); detail();
+  if (enabled) reveal(current,true);
+  if (phone.matches) showPanel(enabled);
+}
+$('reviewToggle').hidden=!reviews.length;
+if (reviews.length) {
+  body.classList.add('withReviews');
+  $('reviewToggle').prepend(icon('shield'));
+  $('reviewToggle').setAttribute('aria-pressed','true');
+  $('reviewToggle').onclick=()=>setReview(!readingReview || phone.matches && !reading);
+  control('reviewClose','close',()=>setReview(false));
+  const version=$('reviewVersion');
+  version.hidden=reviews.length===1;
+  for (const [i,entry] of reviews.entries()) {
+    const stamp=reviewFormat.format(new Date(entry.created_at));
+    const option=el('option','','Version '+(reviews.length-i)+' · '+stamp);
+    option.title=entry.id;
+    option.value=entry.id;
+    version.append(option);
+  }
+  version.value=review.id;
+  version.onchange=()=>{
+    review=reviews.find(entry=>entry.id===version.value);
+    setReview(true);
+  };
+}
+
+function draw() {
+  layout();
+  projectReview();
+  edges=svg('svg',{id:'edges','aria-hidden':'true'});
+  tree.replaceChildren();
+  for (const [id,block] of blocks) {
+    const box=el('div','block '+nodes.get(id).type+(block.nested?' nested':''));
+    block.box=box;
+    box.setAttribute('aria-hidden','true');
+    box.style.left=block.x+'px'; box.style.top=block.y+'px';
+    box.style.width=block.w+'px'; box.style.height=block.h+'px';
+    tree.append(box);
+  }
+  tree.append(edges);
+  cards.clear();
+  $('key').replaceChildren();
+  for (const [id,p] of positions) {
+    const n=nodes.get(id), [kind,,,symbol]=kinds[n.type];
+    const box=el('div','node'), b=el('button','card '+n.type);
+    box.style.left=p.x+'px'; box.style.top=p.y+'px';
+    tint(n,box);
+    const top=el('span','row'), state=n.outcome||n.status;
+    const badge=el('span','state '+state);
+    badge.title=n.outcome ? labels[state] : statusLabel(n);
+    badge.append(icon(state,true));
+    const code=id.split('.').pop(), name=shortTitle(n);
+    top.append(icon(symbol),el('span','category',kind),el('span','code',code),badge);
+    const base=el('span','row meta'), creation=created.get(id);
+    const clock=el('time','',formatTime(creation));
+    clock.dateTime=creation.at;
+    clock.title='Node created at event '+creation.seq;
+    base.append(el('span','mono ellipsis',n.id),clock,el('span','',n.author));
+    b.append(top,el('strong',name.length>48?'long':'',name),base,el('span',name.length>15?'short long':'short',name));
+    if (n.type==='hypothesis') {
+      const item=el('button');
+      item.append(el('b','',code),el('span','ellipsis',name));
+      item.title=n.title;
+      item.onclick=()=>select(id);
+      $('key').append(item);
+    }
+    b.title=[n.id,n.type==='methodology' ? kind : n.title,statusLabel(n),labels[n.outcome]].filter(Boolean).join(' · ');
+    b.setAttribute('aria-label',b.title);
+    markReview(id,b);
+    b.onclick=()=>select(id);
+    cards.set(id,b);
+    box.append(b);
+    if (children.get(id).length) {
+      box.classList.add('branch');
+      const toggle=el('button','fold',folded.has(id)?'+':'−');
+      toggle.title=(folded.has(id)?'Expand ':'Collapse ')+id;
+      toggle.setAttribute('aria-label',toggle.title);
+      toggle.setAttribute('aria-expanded',String(!folded.has(id)));
+      toggle.onclick=()=>{
+        toggleBranch(id);
+        cards.get(id).nextElementSibling.focus({preventScroll:true});
+      };
+      box.append(toggle);
+    }
+    tree.append(box);
+  }
+  const collapsed=Array.from(folded).some(id=>nodes.has(id));
+  $('branches').disabled=!children.get(root).length;
+  $('branches').title=collapsed?'Expand all branches':'Collapse branches';
+  control('branches',collapsed?'expand':'collapse',()=>{
+    pause();
+    if (collapsed) folded.clear();
+    else {
+      const branches=children.get(root).filter(id=>children.get(id).length);
+      for (const id of branches.length ? branches : [root]) folded.add(id);
+      current=root;
+    }
+    draw(); detail(); reveal(current);
+  });
+  size();
+  highlight();
+}
+const MAX_ZOOM=3;
+function fitZoom() {
+  return Math.min(1,Math.max(1,view.clientWidth-2*PADDING)/width,
+                    Math.max(1,view.clientHeight-2*PADDING)/height);
+}
+function size() {
+  const fit=fitZoom();
+  if (mode==='fit') zoom=fit;
+  else if (mode==='overview') {
+    // On a narrow display show a full stack, keeping horizontal pan available.
+    const fitHeight=(view.clientHeight-2*PADDING)/height;
+    zoom=phone.matches ? Math.max(fit,Math.min(.27,Math.max(.20,fitHeight))) : Math.max(.18,fit);
+  } else if (mode==='auto') zoom=Math.max(fit,phone.matches ? .63 : .76);
+  // Extra space during a gesture keeps a pinch near the boundary anchored.
+  const padX=mode==='manual' ? view.clientWidth/2 : PADDING;
+  const padY=mode==='manual' ? (view.clientHeight+($('key').offsetHeight || 0))/2 : PADDING;
+  const w=Math.max(view.clientWidth,width*zoom+2*padX);
+  const h=Math.max(view.clientHeight,height*zoom+2*padY);
+  $('space').style.width=w+'px'; $('space').style.height=h+'px';
+  tree.style.left=(w-width*zoom)/2+'px'; tree.style.top=(h-height*zoom)/2+'px';
+  tree.style.transform='scale('+zoom+')';
+  body.classList.toggle('mini',zoom<.72);
+  body.classList.toggle('compact',zoom<.6);
+  body.classList.toggle('small',zoom<.49);
+  body.classList.toggle('tiny',zoom<.34);
+  body.classList.toggle('micro',zoom<.177);
+  $('percent').textContent=Math.round(zoom*100)+'%';
+  $('minus').disabled=zoom<=Math.min(.2,fit);
+  $('plus').disabled=zoom>=MAX_ZOOM;
+}
+function reveal(id,center=false) {
+  const p=positions.get(id);
+  if (!p) return;
+  const x=parseFloat(tree.style.left)+p.x*zoom, y=parseFloat(tree.style.top)+p.y*zoom;
+  if (center || x<view.scrollLeft+10 || x+W*zoom>view.scrollLeft+view.clientWidth-10)
+    view.scrollLeft=x+(W*zoom-view.clientWidth)/2;
+  if (center || y<view.scrollTop+10 || y+H*zoom>view.scrollTop+view.clientHeight-10)
+    view.scrollTop=y+(H*zoom-view.clientHeight)/2;
+}
+function worldAt(x,y) {
+  return {x:(view.scrollLeft+x-parseFloat(tree.style.left))/zoom,
+          y:(view.scrollTop+y-parseFloat(tree.style.top))/zoom};
+}
+function magnify(value,x=view.clientWidth/2,y=view.clientHeight/2,anchor=worldAt(x,y)) {
+  mode='manual';
+  zoom=Math.max(Math.min(.2,fitZoom()),Math.min(MAX_ZOOM,value));
+  size();
+  view.scrollLeft=parseFloat(tree.style.left)+anchor.x*zoom-x;
+  view.scrollTop=parseFloat(tree.style.top)+anchor.y*zoom-y;
+}
+function expandPath(id) {
+  for (let p=nodes.get(id).parent;p;p=nodes.get(p).parent) folded.delete(p);
+}
+function select(id) {
+  pause();
+  if (readingReview) reviewScroll=$('reviewPanel').scrollTop;
+  readingReview=false;
+  current=id;
+  if (!cards.has(id)) { expandPath(id); draw() }
+  else highlight();
+  reveal(id);
+  detail();
+  if (phone.matches) showPanel(true);
+}
+function showPanel(open) {
+  reading=open;
+  body.classList.toggle('reading',open);
+  $('map').inert=open;
+  if (open) {
+    $('back').replaceChildren(icon('back'),'Back to map');
+    $('back').focus({preventScroll:true});
+  } else {
+    cards.get(current)?.focus({preventScroll:true});
+  }
+}
+$('back').onclick=()=>showPanel(false);
+function jump(id,label) {
+  const b=el('button','jump'), row=el('span','row');
+  row.append(label,el('span','mono',id));
+  b.append(row,el('strong','',nodes.get(id).title));
+  b.title=nodes.get(id).title;
+  b.onclick=()=>{
+    closeSearch();
+    select(id);
+    if (!reading) cards.get(id).focus({preventScroll:true});
+  };
+  return b;
+}
+function section(name) {
+  const part=el('section');
+  part.append(el('h3','',name));
+  inspector.append(part);
+  return part;
+}
+function nodeText(n) {
+  const [task,purpose,result]=textLabels[n.type];
+  const normalize=text=>text.trim().replace(/\s+/g,' ');
+  const shown=new Set([normalize(n.title)]);
+  function part(label,text,outcome) {
+    const key=normalize(text||'');
+    const fresh=key && !shown.has(key);
+    if (!fresh && !outcome) return;
+    const highlight=label===result && n.status==='completed';
+    const box=el('div',highlight?'nodeText nodeResult':'nodeText');
+    if (label) box.append(el('h3','',label));
+    if (outcome) {
+      const verdict=el('div','verdict '+outcome);
+      verdict.append(icon(outcome,true),labels[outcome]);
+      box.append(verdict);
+    }
+    if (fresh) {
+      shown.add(key);
+      box.append(el('p','',text));
+    }
+    inspector.append(box);
+  }
+  // Only a methodology's legacy detail has a known role: the original plan.
+  part(task,n.task || (n.type==='methodology' ? n.detail : ''));
+  part(purpose,n.purpose);
+  if (result) part(result,n.result,n.outcome);
+  part(null,n.detail);
+}
+function detail() {
+  const n=nodes.get(current), [kind,,,symbol]=kinds[n.type];
+  inspector.replaceChildren();
+  inspector.hidden=readingReview;
+  $('reviewPanel').hidden=!readingReview;
+  if (readingReview) return renderReview();
+  $('reviewContent').replaceChildren();
+  inspector.scrollTop=0;
+  tint(n,inspector);
+  const top=el('div','row'), badge=el('span','badge'), state=el('span','state '+n.status);
+  badge.append(icon(symbol),kind);
+  state.append(icon(n.status,true),statusLabel(n));
+  top.append(badge,state);
+  const by=el('div','row credits'), delegate=agents.get(n.author);
+  for (const id of contributions.get(n.id)) {
+    const credit=el('button','credit');
+    credit.style.setProperty('--actor',actorColor(id));
+    const role=id===n.author ? 'Created by ' : 'Edited by ';
+    credit.append(icon('agent'),role+id);
+    credit.title='Highlight contributions by '+id;
+    credit.onclick=()=>focusAgent(id,true);
+    by.append(credit);
+  }
+  if (delegate) by.append('Assigned by '+delegate.parent);
+  for (const task of agents.values()) {
+    if (task.scope===n.id && !contributions.get(n.id).has(task.id)) by.append('Assigned to '+task.id);
+  }
+  inspector.append(top,el('div','mono identity',n.id),el('h2','',n.title),by);
+  const changes=events.slice(0,step).filter(e=>(e.node?.id||e.delegation?.scope)===n.id);
+  nodeText(n);
+  if (reviewOn) {
+    const item=purposeByNode.get(n.id);
+    if (item) {
+      const box=el('div','purposeDetail'), heading=el('h3','','Purpose fulfillment');
+      box.setAttribute('data-purpose',item.verdict);
+      heading.append(purposeBadge(item.verdict));
+      box.append(heading,reviewDetails(item));
+      inspector.append(box);
+    }
+    const back=el('button','reviewBack');
+    back.append(icon('back'),'Review overview');
+    back.onclick=showReviewSummary;
+    inspector.append(back);
+    for (const item of reviewByNode.get(n.id)||[]) inspector.append(problemItem(item,true));
+  }
+  if (children.get(n.id).length) {
+    const toggle=el('button','foldHere');
+    const closed=folded.has(n.id);
+    toggle.append(icon(closed?'expand':'collapse'),(closed?'Expand branch ':'Collapse branch ')+n.id);
+    toggle.setAttribute('aria-expanded',String(!closed));
+    toggle.onclick=()=>{
+      toggleBranch(n.id);
+      if (reading) showPanel(false);
+    };
+    inspector.append(toggle);
+  }
+  if (n.evidence.length) {
+    const sources=el('details','sourcesList');
+    sources.append(el('summary','','Sources and findings · '+n.evidence.length));
+    inspector.append(sources);
+    for (const entry of n.evidence) {
+      const item=el('div','evidence'), source=entry.source;
+      let ref=el('strong','',source);
+      if (/^https?:\/\//i.test(source)) {
+        ref=el('a','',source);
+        ref.href=source;
+        ref.rel='noopener noreferrer';
+        ref.target='_blank';
+      }
+      item.append(ref,el('p','',entry.note));
+      sources.append(item);
+    }
+  }
+  const inbound=incoming.get(n.id);
+  if (n.relations.length || inbound.length) {
+    const links=section('Links');
+    for (const r of n.relations) links.append(jump(r.target,relations[r.type][0]));
+    for (const r of inbound) links.append(jump(r.target,relations[r.type][1]));
+  }
+  const kids=children.get(n.id);
+  if (n.parent || kids.length) {
+    const hierarchy=section('Hierarchy');
+    if (n.parent) hierarchy.append(jump(n.parent,'↑ Parent node'));
+    for (const id of kids) hierarchy.append(jump(id,'↓ '+kinds[nodes.get(id).type][0]));
+  }
+  if (delegate) {
+    const agent=section('Assignment for '+delegate.id);
+    agent.append(jump(delegate.scope,'Branch'));
+    for (const id of delegate.context) agent.append(jump(id,'Context'));
+  }
+  const history=section('Node history');
+  for (const e of changes) {
+    const b=el('button','history');
+    b.append(formatTime(e),labels[e.action],e.agent+(e.delegation?' → '+e.delegation.id:''));
+    b.title='Go to event '+e.seq+' · '+timeTitle(e);
+    b.onclick=()=>go(e.seq);
+    history.append(b);
+  }
+}
+function search() {
+  const fragment=$('query').value.trim().toLowerCase();
+  const results=$('results');
+  results.replaceChildren();
+  results.hidden=!fragment;
+  if (!fragment) return;
+  for (const n of nodes.values()) {
+    if ([n.id,n.title,shortTitle(n),n.task,n.purpose,n.result,n.detail].join(' ').toLowerCase().includes(fragment))
+      results.append(jump(n.id,kinds[n.type][0]));
+  }
+  if (!results.childElementCount) results.textContent='No matching nodes';
+}
+$('search').prepend(icon('search'));
+function closeSearch() {
+  $('results').hidden=true;
+  $('query').value='';
+  body.classList.remove('searching');
+}
+control('find','search',()=>{
+  pause();
+  body.classList.add('searching');
+  $('query').focus();
+});
+control('cancel','close',()=>{
+  closeSearch();
+  $('find').focus();
+});
+$('query').onfocus=$('query').oninput=search;
+$('search').onkeydown=e=>{
+  if (e.key==='Escape') {
+    e.preventDefault();
+    if (phone.matches) $('cancel').click();
+    else closeSearch();
+  }
+  if (e.key==='Enter' && e.target===$('query') && !e.isComposing) {
+    e.preventDefault();
+    $('results').querySelector('button')?.click();
+  }
+};
+document.addEventListener('pointerdown',e=>{
+  if (!roster.hidden && !$('team').contains(e.target)) toggleRoster(false);
+  if (!$('search').contains(e.target)) {
+    if (phone.matches && body.classList.contains('searching')) closeSearch();
+    else $('results').hidden=true;
+  }
+});
+// Capture the touched element, so a stationary tap still reaches its button.
+// A new contact count starts a fresh gesture in the current camera frame.
+const pointers=new Map();
+let gesture, dragged=false;
+function contacts() {
+  const [a,b]=pointers.values();
+  if (!b) return a;
+  return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,gap:Math.hypot(a.x-b.x,a.y-b.y)};
+}
+function resetGesture() {
+  if (!pointers.size) { gesture=null; return }
+  const {x,y,gap}=contacts();
+  gesture={x,y,gap,zoom,left:view.scrollLeft,top:view.scrollTop,anchor:worldAt(x,y)};
+}
+function pointerPosition(e) {
+  const port=view.getBoundingClientRect();
+  return {x:e.clientX-port.left,y:e.clientY-port.top};
+}
+view.addEventListener('pointerdown',e=>{
+  if (e.button!==0) return;
+  if (timer) pause();
+  if (!pointers.size) dragged=false;
+  pointers.set(e.pointerId,pointerPosition(e));
+  e.target.setPointerCapture(e.pointerId);
+  if (pointers.size>1) dragged=true;
+  resetGesture();
+});
+view.addEventListener('pointermove',e=>{
+  if (!pointers.has(e.pointerId)) return;
+  pointers.set(e.pointerId,pointerPosition(e));
+  const {x,y,gap}=contacts();
+  if (pointers.size>1) {
+    if (gesture.gap<1) { resetGesture(); return }
+    magnify(gesture.zoom*gap/gesture.gap,x,y,gesture.anchor);
+  } else {
+    const dx=x-gesture.x,dy=y-gesture.y;
+    if (!dragged && Math.hypot(dx,dy)<5) return;
+    dragged=true;
+    view.scrollLeft=gesture.left-dx;
+    view.scrollTop=gesture.top-dy;
+  }
+});
+function pointerEnd(e) {
+  if (!pointers.delete(e.pointerId)) return;
+  resetGesture();
+}
+for (const type of ['pointerup','pointercancel','lostpointercapture']) view.addEventListener(type,pointerEnd);
+view.addEventListener('click',e=>{
+  if (dragged && e.detail!==0) { e.preventDefault(); e.stopPropagation() }
+},true);
+// Trackpad pinch arrives as a modified wheel event on desktop browsers.
+view.addEventListener('wheel',e=>{
+  if (!e.ctrlKey) return;
+  e.preventDefault();
+  const {x,y}=pointerPosition(e);
+  magnify(zoom*Math.exp(-e.deltaY*.01),x,y);
+},{passive:false});
+control('minus','minus',()=>magnify(zoom/1.25));
+control('plus','plus',()=>magnify(zoom*1.25));
+control('percent',null,()=>{magnify(1);reveal(current,true)});
+control('fit','fit',()=>{mode='fit';size()});
+function screenMode() {
+  body.classList.toggle('phone',phone.matches);
+  if (!nodes.size) return;
+  closeSearch();
+  if (reading && !phone.matches) showPanel(false);
+  size();
+  reveal(current);
+  timeline();
+}
+phone.addEventListener('change',screenMode);
+new ResizeObserver(()=>{
+  if (!nodes.size) return;
+  size();
+  if (mode!=='manual') reveal(current);
+}).observe(view);
+
+function timeline() {
+  const e=events[step-1], length=events.length;
+  slider.max=length; slider.value=step; slider.disabled=length===1;
+  slider.style.setProperty('--progress',((step-1)/(length-1||1)*100)+'%');
+  $('stamp').dateTime=e.at;
+  $('stamp').textContent=formatTime(e);
+  $('stamp').title=timeTitle(e);
+  const desc=e.node ? e.node.id+' · '+e.node.title : e.delegation.scope+' → '+e.delegation.id;
+  const summary=e.agent+' · '+labels[e.action]+' · '+desc;
+  $('eventText').title=summary;
+  $('eventText').textContent=phone.matches && e.node ? e.agent+' · '+labels[e.action]+' · '+e.node.id : summary;
+  slider.setAttribute('aria-valuetext',step+' / '+length+' · '+summary);
+  $('progress').textContent=step+' / '+length;
+  $('first').disabled=$('prev').disabled=step<=1;
+  $('last').disabled=$('next').disabled=step===length;
+  $('play').disabled=length===1;
+}
+function pause() {
+  clearInterval(timer);
+  timer=null;
+  $('play').title='Play (Space)';
+  control('play','play',play);
+}
+function go(value, running=false, anchor=null) {
+  toggleRoster(false);
+  reviewScroll=0;
+  purposePanel=null;
+  if (!running || value>=events.length) pause();
+  if (mode==='overview') mode='auto';
+  step=Math.min(events.length,Math.max(1,value));
+  project();
+  const e=events[step-1];
+  current=anchor||e.node?.id||e.delegation.scope;
+  expandPath(current);
+  draw();
+  reveal(current);
+  detail();
+  timeline();
+  if (!$('results').hidden) search();
+}
+function play() {
+  if (events.length<2) return;
+  if (step===events.length) go(1);
+  $('play').title='Pause (Space)';
+  control('play','pause',pause);
+  timer=setInterval(()=>go(step+1,true),1450);
+}
+control('first','first',()=>go(1));
+control('prev','prev',()=>go(step-1));
+control('next','next',()=>go(step+1));
+control('last','last',()=>go(events.length));
+slider.oninput=()=>go(Number(slider.value));
+document.addEventListener('keydown',e=>{
+  if (e.key==='Escape' && !roster.hidden) {
+    toggleRoster(false);
+    teamButton.focus();
+    return;
+  }
+  if (e.altKey || e.ctrlKey || e.metaKey || e.target.matches('input,select')) return;
+  if (e.key==='Escape' && reading) showPanel(false);
+  if (e.code==='Space' && !e.target.closest('button,a,summary')) {
+    e.preventDefault();
+    timer ? pause() : play();
+  }
+  if (e.key==='ArrowRight' || e.key==='ArrowLeft') {
+    e.preventDefault();
+    go(step+(e.key==='ArrowRight'?1:-1));
+  }
+});
+function connection(active) {
+  const stamp=$('mode');
+  stamp.textContent=active?'Live':'Disconnected';
+  stamp.className=active?'row online':'row error';
+}
+async function poll() {
+  try {
+    const res=await fetch('events',{cache:'no-store'});
+    if (!res.ok) throw Error();
+    const updated=await res.json();
+    if (updated[0]?.trace_id!==events[0].trace_id || updated.length<events.length) throw Error();
+    if (updated.length>events.length) {
+      const follow=step===events.length && !pointers.size && !timer && !reading && roster.hidden && !body.classList.contains('searching');
+      for(let i=events.length;i<updated.length;i++) events.push(updated[i]);
+      if (follow) go(events.length);
+      else timeline();
+    }
+    if (events[events.length-1].action==='finish') {
+      $('mode').textContent='Trace';
+      $('mode').className='row';
+      return;
+    }
+    connection(true);
+  } catch { connection(false) }
+  setTimeout(poll,1200);
+}
+$('mode').title=events[0].trace_id+' · '+timeTitle(events[0]);
+screenMode();
+go(step);
+if (current===root && !live && height>view.clientHeight*1.4 && positions.size>5) {
+  mode='overview';
+  size();
+  reveal(root);
+}
+// A permanent node ID in a shared URL opens its evidence in the final state.
+function openLinkedNode() {
+  const id=location.hash.slice(1);
+  const layer=id.match(/^review(?:=(quality|gaps|methodology|process|agents|purpose))?$/);
+  if (layer && reviews.length) {
+    if (step!==events.length) go(events.length);
+    setReview(true);
+    if (layer[1]==='purpose' && purposePanel) {
+      purposePanel.open=true;
+      purposePanel.scrollIntoView?.({block:'start'});
+    }
+    return;
+  }
+  if (/^agent=A[0-9]+$/.test(id)) {
+    const agent=id.slice(6);
+    if (!work.has(agent)) go(events.length);
+    focusAgent(agent);
+    return;
+  }
+  if (!id || !events.some(e=>e.node?.id===id)) return;
+  activeAgent=requestedAgent='';
+  if (!nodes.has(id)) go(events.length);
+  select(id);
+}
+if (typeof window!=='undefined') {
+  openLinkedNode();
+  window.addEventListener('hashchange',openLinkedNode);
+}
+if (live) {connection(true);poll()}
+</script>
+</body>
+</html>
